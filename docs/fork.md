@@ -52,4 +52,12 @@ release notes.
 
 ## Documents
 
+The fork accepts `--bar native_menu_switch=on` for an auto-hidden macOS menu
+bar on a built-in display. With `topmost=window`, SketchyBar receives ordinary
+clicks in the menu-bar strip; reaching the top 8 points reveals the native
+bar. Moving below the strip for 200 ms restores SketchyBar, except while a
+native menu popup is open. External displays retain their configured window
+level. The switch is off by default and changes window levels without
+recreating the bar.
+
 - [testing.md](testing.md): presets, tests, fuzzing and live checks.
