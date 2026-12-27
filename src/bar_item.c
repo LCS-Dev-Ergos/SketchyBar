@@ -212,7 +212,7 @@ void bar_item_on_click(struct bar_item* bar_item, uint32_t type, uint32_t mouse_
                          "\t\"modifier\": \"%s\",\n"
                          "\t\"modfier_code\": %u\n"
                          "}\n",
-                         get_type_description(type),
+                         get_type_description(type, mouse_button_code),
                          mouse_button_code,
                          get_modifier_description(modifier),
                          modifier                           );
@@ -221,7 +221,7 @@ void bar_item_on_click(struct bar_item* bar_item, uint32_t type, uint32_t mouse_
 
   env_vars_set(&env_vars,
                string_copy("BUTTON"),
-               string_copy(get_type_description(type)));
+               string_copy(get_type_description(type, mouse_button_code)));
 
   env_vars_set(&env_vars,
                string_copy("MODIFIER"),
@@ -914,6 +914,7 @@ void bar_item_serialize(struct bar_item* bar_item, FILE* rsp) {
       break;
   }
 
+  char* escaped_name = escape_string(bar_item->name);
   fprintf(rsp, "{\n"
                "\t\"name\": \"%s\",\n"
                "\t\"type\": \"%s\",\n"
@@ -929,7 +930,7 @@ void bar_item_serialize(struct bar_item* bar_item, FILE* rsp) {
                "\t\t\"scroll_texts\": \"%s\",\n"
                "\t\t\"width\": %d,\n"
                "\t\t\"background\": {\n",
-               bar_item->name,
+               escaped_name ? escaped_name : "(null)",
                type,
                format_bool(bar_item->drawing),
                position,
@@ -941,6 +942,7 @@ void bar_item_serialize(struct bar_item* bar_item, FILE* rsp) {
                bar_item->background.padding_right,
                format_bool(bar_item->scroll_texts),
                bar_item->has_const_width ? bar_item->custom_width : -1);
+  free(escaped_name);
 
   background_serialize(&bar_item->background, "\t\t\t", rsp, true);
   fprintf(rsp, "\n\t\t}\n\t},\n");
@@ -962,8 +964,8 @@ void bar_item_serialize(struct bar_item* bar_item, FILE* rsp) {
                "\t\t\"update_freq\": %u,\n"
                "\t\t\"update_mask\": %llu,\n"
                "\t\t\"updates\": \"%s\"\n\t},\n",
-               escaped_script,
-               escaped_click_script,
+               escaped_script ? escaped_script : "(null)",
+               escaped_click_script ? escaped_click_script : "(null)",
                bar_item->update_frequency,
                bar_item->update_mask,
                bar_item->updates_only_when_shown
@@ -1197,10 +1199,14 @@ void bar_item_parse_set_message(struct bar_item* bar_item, char* message, FILE* 
     bar_item->associated_to_active_display = false;
     uint32_t count;
     char** list = token_split(token, ',', &count);
+    bool all_displays = false;
     if (list && count > 0) {
       for (int i = 0; i < count; i++) {
         if (strcmp(list[i], "active") == 0) {
           bar_item->associated_to_active_display = true;
+        }
+        else if (strcmp(list[i], ARGUMENT_DISPLAY_ALL) == 0) {
+          all_displays = true;
         }
         else {
           bar_item_append_associated_display(bar_item,
@@ -1211,6 +1217,7 @@ void bar_item_parse_set_message(struct bar_item* bar_item, char* message, FILE* 
       }
       free(list);
     }
+    if (all_displays) bar_item->associated_display = 0;
     needs_refresh = (prev != bar_item->associated_display);
   } else if (token_equals(property, PROPERTY_YOFFSET)) {
     struct token token = get_token(&message);

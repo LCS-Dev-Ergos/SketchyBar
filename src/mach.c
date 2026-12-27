@@ -114,6 +114,14 @@ char* mach_send_message(mach_port_t port, char* message, uint32_t len, bool awai
   // A message that timed out returns to the sender as if received.
   if (result == MACH_SEND_TIMED_OUT) mach_msg_destroy(&msg.header);
 
+  if (result != MACH_MSG_SUCCESS) {
+    if (await_response) {
+      mach_port_mod_refs(task, response_port, MACH_PORT_RIGHT_RECEIVE, -1);
+      mach_port_deallocate(task, response_port);
+    }
+    return NULL;
+  }
+
   if (await_response) {
     struct mach_buffer buffer = { 0 };
     mach_receive_message(response_port, &buffer, true);

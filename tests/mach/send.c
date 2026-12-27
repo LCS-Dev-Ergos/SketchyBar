@@ -1,7 +1,8 @@
 // Sends events with mach_send_message (src/mach.c) to a port whose queue is
 // full, as when a Lua process stops reading while it waits on the daemon.
 // Each send must give up after its timeout and return the rights and memory
-// of the message it could not deliver.
+// of the message it could not deliver. A client whose send fails must release
+// its response port.
 #include <assert.h>
 #include <stdio.h>
 #include <time.h>
@@ -12,6 +13,17 @@ char g_name[256];
 
 static uint64_t now(void) {
   return clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+}
+
+static mach_msg_type_number_t port_name_count(void) {
+  mach_port_name_array_t names;
+  mach_port_type_array_t types;
+  mach_msg_type_number_t name_count, type_count;
+  assert(mach_port_names(mach_task_self(), &names, &name_count,
+                         &types, &type_count) == KERN_SUCCESS);
+  vm_deallocate(mach_task_self(), (vm_address_t)names, name_count * sizeof(*names));
+  vm_deallocate(mach_task_self(), (vm_address_t)types, type_count * sizeof(*types));
+  return name_count;
 }
 
 int main(void) {
@@ -50,6 +62,13 @@ int main(void) {
   assert(mach_port_get_attributes(task, port, MACH_PORT_RECEIVE_STATUS,
                                   (mach_port_info_t)&status, &count) == KERN_SUCCESS);
   assert(status.mps_msgcount == 1);
+
+  // Without its receive right the port is dead and every send to it fails.
+  assert(mach_port_mod_refs(task, port, MACH_PORT_RIGHT_RECEIVE, -1) == KERN_SUCCESS);
+  mach_msg_type_number_t names = port_name_count();
+  for (int i = 0; i < 5; i++)
+    assert(!mach_send_message(port, event, sizeof(event) - 1, true));
+  assert(port_name_count() == names);
 
   printf("mach send timeout: passed\n");
   return 0;

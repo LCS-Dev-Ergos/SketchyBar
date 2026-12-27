@@ -764,6 +764,8 @@ void bar_manager_begin(struct bar_manager* bar_manager) {
     memset(bar_manager->bars, 0, sizeof(struct bar*) * bar_manager->bar_count);
     bar_manager->bars[0] = bar_create(did);
     bar_manager->bars[0]->adid = display_arrangement(did);
+    if (bar_manager->any_bar_hidden)
+      bar_set_hidden(bar_manager->bars[0], true);
   }
   else {
     uint32_t display_count = display_active_display_count();
@@ -1296,7 +1298,9 @@ void bar_manager_serialize(struct bar_manager* bar_manager, FILE* rsp) {
 
   fprintf(rsp, ",\n%s\"items\": [\n", indent);
   for (int i = 0; i < bar_manager->bar_item_count; i++) {
-    fprintf(rsp, "%s\t \"%s\"", indent, bar_manager->bar_items[i]->name);
+    char* escaped_name = escape_string(bar_manager->bar_items[i]->name);
+    fprintf(rsp, "%s\t \"%s\"", indent, escaped_name ? escaped_name : "(null)");
+    free(escaped_name);
     if (i < bar_manager->bar_item_count - 1) fprintf(rsp, ",\n");
   }
   fprintf(rsp, "\n%s]\n}\n", indent);
