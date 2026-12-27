@@ -48,6 +48,12 @@ int main(void) {
   assert(item("clock")->associated_space == 0x6);
   assert(item("clock")->associated_display == 0x4);
 
+  // An invalid display selector is reported and keeps the earlier selection.
+  char* response = harness_send("--set", "clock", "display=1,32", NULL);
+  assert(strstr(response, "Invalid display selector '32'"));
+  free(response);
+  assert(item("clock")->associated_display == 0x4);
+
   // Repeated names keep their first position and cannot overflow the list.
   SEND("--reorder", "battery", "battery", "clock", "battery", "clock", "date", "date");
   assert(g_bar_manager.bar_item_count == 3);
@@ -60,7 +66,7 @@ int main(void) {
   SEND("--push", "load", "0.5", "0.25");
   assert(item("load")->graph.width == 0);
 
-  // Events beyond the 64 bits of a subscription mask are refused.
+  // Events beyond the 64 bits of a subscription mask are refused with an error.
   char name[16];
   for (int i = 0; i < 70; i++) {
     snprintf(name, sizeof(name), "event_%d", i);
@@ -69,6 +75,12 @@ int main(void) {
   assert(g_bar_manager.custom_events.count == 64);
   assert(custom_events_get_flag_for_name(&g_bar_manager.custom_events, "event_45") == 1ULL << 63);
   assert(custom_events_get_flag_for_name(&g_bar_manager.custom_events, "event_46") == 0);
+  response = harness_send("--add", "event", "event_70", NULL);
+  assert(strstr(response, "Event limit reached"));
+  free(response);
+  response = harness_send("--add", "event", "event_45", NULL);
+  assert(!strstr(response, "Event limit reached"));
+  free(response);
 
   printf("message inputs: passed\n");
   return 0;
