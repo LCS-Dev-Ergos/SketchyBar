@@ -59,7 +59,8 @@ scripts the tests run write only to a temporary directory.
   config process exits. The first assertion failed before the gate.
 - `animator_lifetime_tests` destroys the bar manager before the first frame, as
   a reload right after startup does, and checks that each display link is
-  released. The display link is stubbed, so no display thread starts.
+  released. It then destroys it during an animation, which ASan reported as a
+  use after free. The display link is stubbed, so no display thread starts.
 - `message_*_tests` send commands to the daemon's message handlers through
   `tests/message/harness.h`, which links every source but `main` and creates
   no bar, so items never get windows. Without a WindowServer connection every

@@ -7,6 +7,8 @@
 
 #include "harness.h"
 
+#define SEND(...) free(harness_send(__VA_ARGS__, NULL))
+
 static int g_links;
 
 CVReturn CVDisplayLinkCreateWithActiveCGDisplays(CVDisplayLinkRef* link) {
@@ -31,6 +33,14 @@ int main(void) {
     bar_manager_destroy(&g_bar_manager);
     assert(g_links == 0);
   }
+
+  // Removing the items must not reach the animations freed just before.
+  harness_begin();
+  SEND("--add", "item", "clock", "left");
+  SEND("--animate", "linear", "30", "--set", "clock", "width=100");
+  assert(g_bar_manager.animator.animation_count > 0);
+  bar_manager_destroy(&g_bar_manager);
+  assert(g_links == 0);
 
   printf("animator destruction: passed\n");
   return 0;

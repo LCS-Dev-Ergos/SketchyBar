@@ -311,4 +311,6 @@ void animator_destroy(struct animator* animator) {
   }
 
   if (animator->animations) free(animator->animations);
+  animator->animations = NULL;
+  animator->animation_count = 0;
 }
