@@ -304,15 +304,10 @@ bool animator_update(struct animator* animator, uint64_t time) {
 }
 
 void animator_destroy(struct animator* animator) {
-  if (animator->animation_count > 0) {
-    if (animator->display_link)
-      CVDisplayLinkStop(animator->display_link);
-    CVDisplayLinkRelease(animator->display_link);
-    animator->display_link = NULL;
+  animator_destroy_display_link(animator);
 
-    for (int i = 0; i < animator->animation_count; i++) {
-      animation_destroy(animator->animations[i]);
-    }
+  for (int i = 0; i < animator->animation_count; i++) {
+    animation_destroy(animator->animations[i]);
   }
 
   if (animator->animations) free(animator->animations);

@@ -158,6 +158,7 @@ function(sketchybar_message_test name source)
 endfunction()
 
 sketchybar_message_test(message_animation_tests tests/message/animation.c)
+sketchybar_message_test(animator_lifetime_tests tests/message/animator_lifetime.c)
 sketchybar_message_test(message_input_tests tests/message/inputs.c)
 sketchybar_message_test(message_windowserver_tests tests/message/windowserver.c)
 sketchybar_message_test(message_memory_tests tests/message/memory.c)
