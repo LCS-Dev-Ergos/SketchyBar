@@ -155,7 +155,6 @@ static void app_windows_post_event_for_space(struct app_windows* windows, uint64
   char* cursor = payload + strlen(payload);
   bool first = true;
   for (int i = 0; i < windows->num_windows; i++) {
-    if (!pid_list[i]) break; 
     if (!pid_name[i]) continue;
     if (!first) {
       snprintf(cursor, length - (cursor - payload), ",\n");
