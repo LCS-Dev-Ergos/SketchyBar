@@ -40,6 +40,8 @@ static struct bar_item** get_bar_items_for_regex(struct token reg, FILE* rsp, ui
       char buf[1024];
       regerror(reti, &regex, buf, sizeof(buf));
       respond(rsp, "[!] Regex: Regex match failed '%s'\n", buf);
+      free(bar_items);
+      regfree(&regex);
       return NULL;
     }
   }
@@ -224,18 +226,6 @@ static void handle_domain_add(FILE* rsp, struct token domain, char* message) {
       slider_setup(&bar_item->slider, token_to_uint32t(width));
     }
     else if (bar_item->type == BAR_COMPONENT_ALIAS) {
-      char* tmp_name = string_copy(name.text);
-      struct key_value_pair key_value_pair = get_key_value_pair(tmp_name, ',');
-      if (!key_value_pair.key || !key_value_pair.value)
-        alias_setup(&bar_item->alias, token_to_string(name), NULL);
-      else
-        alias_setup(&bar_item->alias,
-                    string_copy(key_value_pair.key),
-                    string_copy(key_value_pair.value));
-
-      free(tmp_name);
-    }
-    else if (bar_item->type == BAR_COMPONENT_SLIDER) {
       char* tmp_name = string_copy(name.text);
       struct key_value_pair key_value_pair = get_key_value_pair(tmp_name, ',');
       if (!key_value_pair.key || !key_value_pair.value)
@@ -620,6 +610,7 @@ void handle_message_mach(struct mach_buffer* buffer) {
   char* response = NULL;
   size_t length = 0;
   FILE* rsp = open_memstream(&response, &length);
+  if (!rsp) return;
   fprintf(rsp, "");
 
   g_bar_manager.animator.interp_function = '\0';
@@ -787,7 +778,7 @@ void handle_message_mach(struct mach_buffer* buffer) {
   bar_manager_unfreeze(&g_bar_manager);
   bar_manager_refresh(&g_bar_manager, false);
 
-  if (rsp) fclose(rsp);
+  fclose(rsp);
 
   response[length] = '\0';
   mach_send_message(buffer->message.header.msgh_remote_port, response,
