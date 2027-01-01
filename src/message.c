@@ -276,7 +276,8 @@ static void handle_domain_add(FILE* rsp, struct token domain, char* message) {
         if (bar_items && count > 0) {
           for (int i = 0; i < count; i++) {
             if (first) {
-              if (bar_items[i]->position == POSITION_POPUP) {
+              if (bar_items[i]->position == POSITION_POPUP
+                  && bar_items[i]->parent                  ) {
                 popup_add_item(&bar_items[i]->parent->popup, bar_item);
                 bar_item->position = POSITION_POPUP;
               }
@@ -287,14 +288,16 @@ static void handle_domain_add(FILE* rsp, struct token domain, char* message) {
           free(bar_items);
         } else if (first) {
           bar_manager_remove_item(&g_bar_manager, bar_item);
-          break;
+          return;
         }
         member = get_token(&message);
       }
     }
   }
 
-  if (position.text[0] == POSITION_POPUP) {
+  // The token after the name of a bracket is its first member.
+  if (bar_item->type != BAR_COMPONENT_GROUP
+      && position.text[0] == POSITION_POPUP) {
     char* pair = string_copy(position.text);
     struct key_value_pair key_value_pair = get_key_value_pair(pair, '.');
     if (key_value_pair.key && key_value_pair.value) {

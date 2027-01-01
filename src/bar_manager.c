@@ -205,6 +205,12 @@ void bar_manager_remove_item(struct bar_manager* bar_manager, struct bar_item* b
       popup_remove_item(&bar_manager->bar_items[i]->popup, bar_item);
     }
   }
+  // An item may belong to several brackets, but only refers to the last one.
+  for (int i = 0; i < bar_manager->bar_item_count; i++) {
+    struct bar_item* bracket = bar_manager->bar_items[i];
+    if (bracket != bar_item && bracket->type == BAR_COMPONENT_GROUP)
+      group_remove_member(bracket->group, bar_item);
+  }
   if (bar_manager->bar_item_count == 1) {
     free(bar_manager->bar_items);
     bar_manager->bar_items = NULL;

@@ -85,7 +85,7 @@ uint32_t group_get_length(struct group* group, struct bar* bar) {
 }
 
 void group_remove_member(struct group* group, struct bar_item* bar_item) {
-  if (group->num_members <= 0) return;
+  if (!group_is_item_member(group, bar_item)) return;
   struct bar_item* tmp[group->num_members - 1];
   int count = 0;
   for (int i = 0; i < group->num_members; i++) {
