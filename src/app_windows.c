@@ -245,9 +245,9 @@ static void window_spawn_handler(uint32_t event, struct window_spawn_data* data,
     app_windows_update_space(&g_windows, sid, false, true);
   } else if (event == 1326 && app_windows_find(&g_windows, &window)) {
     app_windows_update_space(&g_windows, sid, false, true);
-    struct app_window* window = app_windows_find_by_wid(&g_hidden_windows,
+    struct app_window* hidden = app_windows_find_by_wid(&g_hidden_windows,
                                                         wid               );
-    if (window) app_window_clear(window);
+    if (hidden) app_window_clear(hidden);
   }
 }
 

@@ -70,7 +70,7 @@ static bool animation_update(struct animation* animation, uint64_t time, uint64_
 
   double slider = final_frame ? 1.0 : animation->interp_function(t);
 
-  int value;
+  int value = 0;
   if (animation->separate_bytes) {
     for (int i = 0; i < 4; i++) {
       unsigned char byte_i = *((unsigned char*)&animation->initial_value + i);

@@ -115,6 +115,7 @@ static inline char* escape_string(char* string) {
   return buffer;
 }
 
+__attribute__((format(printf, 2, 3)))
 static inline void respond(FILE* rsp, char* response, ...) {
   time_t t = time(NULL);
   struct tm ltime = *localtime(&t);
@@ -510,6 +511,7 @@ static inline uint32_t display_id_for_space(uint32_t sid) {
   return id;
 }
 
+__attribute__((format(printf, 1, 2)))
 static inline void error(const char *format, ...) {
     va_list args;
     va_start(args, format);

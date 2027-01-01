@@ -61,7 +61,7 @@ void mach_receive_message(mach_port_t port, struct mach_buffer* buffer, bool tim
 char* mach_send_message(mach_port_t port, char* message, uint32_t len, bool await_response) {
   if (!message || !port) return NULL;
 
-  mach_port_t response_port;
+  mach_port_t response_port = MACH_PORT_NULL;
     mach_port_name_t task = mach_task_self();
   if (await_response) {
     if (mach_port_allocate(task, MACH_PORT_RIGHT_RECEIVE,
@@ -236,7 +236,7 @@ bool mach_server_begin(struct mach_server* mach_server, mach_handler handler) {
   mach_server->handler = handler;
   mach_server->is_running = true;
 
-  CFMachPortContext context = {0, (void*)mach_server};
+  CFMachPortContext context = { .info = mach_server };
 
   CFMachPortRef cf_mach_port = CFMachPortCreateWithPort(NULL,
                                                         mach_server->port,

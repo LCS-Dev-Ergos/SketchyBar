@@ -299,19 +299,16 @@ bool text_animate_scroll(struct text* text) {
                 text->scroll,
                 max(text->bounds.size.width, 0));
 
-  struct animation* animation = animation_create();
-  float initial_value = text->scroll;
-  float final_value = -max(text->width, 0);
-
-  animation_setup(animation,
+  struct animation* jump = animation_create();
+  animation_setup(jump,
                   (void*)text,
                   text_set_scroll_animated,
-                  float_to_bits(initial_value),
-                  float_to_bits(final_value),
+                  float_to_bits(text->scroll),
+                  float_to_bits(-max(text->width, 0)),
                   0,
                   INTERP_FUNCTION_LINEAR );
-  animation->as_float = true;
-  animator_add(&g_bar_manager.animator, animation);
+  jump->as_float = true;
+  animator_add(&g_bar_manager.animator, jump);
 
   g_bar_manager.animator.duration = text->scroll_duration;
   ANIMATE_FLOAT(text_set_scroll, text, text->scroll, 0);

@@ -184,7 +184,7 @@ static void event_mouse_exited(void* context) {
   uint32_t wid = get_wid_from_cg_event(context);
 
   struct bar* bar = NULL,* bar_target = NULL;
-  struct popup* popup,* popup_target = NULL;
+  struct popup* popup = NULL,* popup_target = NULL;
   struct window* origin_window = NULL;
   bool over_target = false;
 

@@ -491,7 +491,6 @@ static CGRect bar_get_frame(struct bar *bar) {
                       bounds.size.height                          }};
   } else {
     bounds.size.width -= 2*g_bar_manager.margin;
-    CGPoint origin = bounds.origin;
     origin.x += g_bar_manager.margin;
     origin.y += g_bar_manager.background.y_offset + notch_offset;
 

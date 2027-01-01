@@ -92,19 +92,16 @@ CGImageRef workspace_icon_for_app(char* app) {
     if (!ns_app) return NULL;
     NSURL* path = [[NSWorkspace sharedWorkspace] URLForApplicationWithBundleIdentifier:ns_app];
     if (!path) {
-      bool recovered = false;
       NSArray* running_apps = [[NSWorkspace sharedWorkspace] runningApplications];
-      for (NSRunningApplication* app in running_apps) {
-        if ([[app localizedName] isEqualToString:ns_app]) {
-          ns_app = [app bundleIdentifier];
-          if (ns_app) {
+      for (NSRunningApplication* running_app in running_apps) {
+        if ([[running_app localizedName] isEqualToString:ns_app]) {
+          ns_app = [running_app bundleIdentifier];
+          if (ns_app)
             path = [[NSWorkspace sharedWorkspace] URLForApplicationWithBundleIdentifier:ns_app];
-            recovered = true;
-          }
           break;
         }
       }
-      if (!recovered) return NULL;
+      if (!path) return NULL;
     }
 
     NSImage* image = [[NSWorkspace sharedWorkspace] iconForFile:path.path];

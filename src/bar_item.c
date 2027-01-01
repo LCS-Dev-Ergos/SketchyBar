@@ -1179,15 +1179,14 @@ void bar_item_parse_set_message(struct bar_item* bar_item, char* message, FILE* 
   } else if (token_equals(property, PROPERTY_POSITION)) {
     struct token position = get_token(&message);
     bar_item_set_position(bar_item, position.text);
-    struct key_value_pair key_value_pair = get_key_value_pair(position.text,
-                                                              '.'           );
+    struct key_value_pair popup_position = get_key_value_pair(position.text, '.');
 
-    if (key_value_pair.key && key_value_pair.value) {
-      if (key_value_pair.key[0] == POSITION_POPUP) {
+    if (popup_position.key && popup_position.value) {
+      if (popup_position.key[0] == POSITION_POPUP) {
         int item_index_for_name = bar_manager_get_item_index_for_name(&g_bar_manager,
-                                                                      key_value_pair.value);
+                                                                      popup_position.value);
         if (item_index_for_name < 0) {
-          respond(rsp, "[!] Item Position (%s): Item '%s' is not a valid popup host\n", bar_item->name, key_value_pair.value);
+          respond(rsp, "[!] Item Position (%s): Item '%s' is not a valid popup host\n", bar_item->name, popup_position.value);
           return;
         }
         struct bar_item* target_item = g_bar_manager.bar_items[item_index_for_name];

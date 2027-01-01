@@ -88,23 +88,17 @@ static inline char* env_vars_copy_serialized_representation(struct env_vars* env
   char* seri = (char*)malloc(++length);
   for (int i = 0; i < env_vars->count; i++) {
     if (env_vars->vars[i]->key) {
-      uint32_t len = strlen(env_vars->vars[i]->key) + 1;
-      memcpy(seri + caret,
-             env_vars->vars[i]->key,
-             len                    );
-
-      caret += len;
+      uint32_t key_len = strlen(env_vars->vars[i]->key) + 1;
+      memcpy(seri + caret, env_vars->vars[i]->key, key_len);
+      caret += key_len;
     } else {
       seri[caret++] = '\0';
     }
 
     if (env_vars->vars[i]->value) {
-      uint32_t len = strlen(env_vars->vars[i]->value) + 1;
-      memcpy(seri + caret,
-             env_vars->vars[i]->value,
-             len                      );
-
-      caret += len;
+      uint32_t value_len = strlen(env_vars->vars[i]->value) + 1;
+      memcpy(seri + caret, env_vars->vars[i]->value, value_len);
+      caret += value_len;
     } else {
       seri[caret++] = '\0';
     }
