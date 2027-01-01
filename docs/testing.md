@@ -90,6 +90,9 @@ scripts the tests run write only to a temporary directory.
   bar or WindowServer connection, waits for one update, then verifies that a
   later event and a forced update still run. It fails before the 16 ms burst
   coalescer.
+- `event_thread_tests` posts events from a foreign thread while the main thread
+  waits for it. Each event must keep a copy of its data, and posting must not
+  wait.
 - `volume_listener_tests` calls the CoreAudio listeners on a foreign thread
   while the main thread waits for them. They must hand over the volume without
   waiting; the earlier listeners hang the test.

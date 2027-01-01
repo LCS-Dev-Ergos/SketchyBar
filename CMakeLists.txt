@@ -169,6 +169,8 @@ endfunction()
 
 sketchybar_message_test(message_animation_tests tests/message/animation.c)
 sketchybar_message_test(animator_lifetime_tests tests/message/animator_lifetime.c)
+sketchybar_message_test(event_thread_tests tests/message/event_threads.c)
+set_tests_properties(event_thread_tests PROPERTIES TIMEOUT 20)
 sketchybar_message_test(message_bracket_tests tests/message/brackets.c)
 sketchybar_message_test(message_input_tests tests/message/inputs.c)
 sketchybar_message_test(message_windowserver_tests tests/message/windowserver.c)

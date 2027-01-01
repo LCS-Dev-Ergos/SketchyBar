@@ -380,54 +380,102 @@ static void event_hotload(void* context) {
   hotload_request();
 }
 
-typedef void callback_type(void*);
-static callback_type* event_handler[] = {
-  [APPLICATION_FRONT_SWITCHED] = event_application_front_switched,
-  [SPACE_CHANGED]              = event_space_changed,
-  [DISPLAY_ADDED]              = event_display_added,
-  [DISPLAY_REMOVED]            = event_display_removed,
-  [DISPLAY_MOVED]              = event_display_moved,
-  [DISPLAY_RESIZED]            = event_display_resized,
-  [DISPLAY_CHANGED]            = event_display_changed,
-  [MOUSE_UP]                   = event_mouse_up,
-  [MOUSE_DRAGGED]              = event_mouse_dragged,
-  [MOUSE_ENTERED]              = event_mouse_entered,
-  [MOUSE_EXITED]               = event_mouse_exited,
-  [MOUSE_SCROLLED]             = event_mouse_scrolled,
-  [VOLUME_CHANGED]             = event_volume_changed,
-  [WIFI_CHANGED]               = event_wifi_changed,
-  [BRIGHTNESS_CHANGED]         = event_brightness_changed,
-  [POWER_SOURCE_CHANGED]       = event_power_source_changed,
-  [MEDIA_CHANGED]              = event_media_changed,
-  [COVER_CHANGED]              = event_cover_changed,
-  [DISTRIBUTED_NOTIFICATION]   = event_distributed_notification,
-  [MENU_BAR_HIDDEN_CHANGED]    = event_menu_bar_hidden_changed,
-  [SYSTEM_WOKE]                = event_system_woke,
-  [SYSTEM_WILL_SLEEP]          = event_system_will_sleep,
-  [DISPLAY_RECONCILE]          = event_display_reconcile,
-  [SPACE_RECONCILE]            = event_space_reconcile,
-  [SHELL_REFRESH]              = event_shell_refresh,
-  [ANIMATOR_REFRESH]           = event_animator_refresh,
-  [MACH_MESSAGE]               = event_mach_message,
-  [HOTLOAD]                    = event_hotload,
-  [SPACE_WINDOWS_CHANGED]      = event_space_windows_changed,
+// What the context of an event is, which decides how an event posted on a
+// foreign thread keeps it until the main thread handles it.
+enum payload {
+  PAYLOAD_VALUE,     // A value, or a pointer that the handler takes over.
+  PAYLOAD_FLOAT,     // A pointer to a float.
+  PAYLOAD_STRING,    // A C string.
+  PAYLOAD_OBJECT,    // A CoreFoundation object.
+  PAYLOAD_BORROWED,  // Storage of the caller: only the main thread posts it.
 };
 
+typedef void callback_type(void*);
+static const struct {
+  callback_type* handler;
+  enum payload payload;
+} g_events[EVENT_TYPE_COUNT] = {
+  [APPLICATION_FRONT_SWITCHED] = { event_application_front_switched, PAYLOAD_VALUE },
+  [SPACE_CHANGED]              = { event_space_changed, PAYLOAD_VALUE },
+  [DISPLAY_ADDED]              = { event_display_added, PAYLOAD_VALUE },
+  [DISPLAY_REMOVED]            = { event_display_removed, PAYLOAD_VALUE },
+  [DISPLAY_MOVED]              = { event_display_moved, PAYLOAD_VALUE },
+  [DISPLAY_RESIZED]            = { event_display_resized, PAYLOAD_VALUE },
+  [DISPLAY_CHANGED]            = { event_display_changed, PAYLOAD_VALUE },
+  [MOUSE_UP]                   = { event_mouse_up, PAYLOAD_OBJECT },
+  [MOUSE_DRAGGED]              = { event_mouse_dragged, PAYLOAD_OBJECT },
+  [MOUSE_ENTERED]              = { event_mouse_entered, PAYLOAD_OBJECT },
+  [MOUSE_EXITED]               = { event_mouse_exited, PAYLOAD_OBJECT },
+  [MOUSE_SCROLLED]             = { event_mouse_scrolled, PAYLOAD_OBJECT },
+  [VOLUME_CHANGED]             = { event_volume_changed, PAYLOAD_FLOAT },
+  [WIFI_CHANGED]               = { event_wifi_changed, PAYLOAD_STRING },
+  [BRIGHTNESS_CHANGED]         = { event_brightness_changed, PAYLOAD_FLOAT },
+  [POWER_SOURCE_CHANGED]       = { event_power_source_changed, PAYLOAD_STRING },
+  [MEDIA_CHANGED]              = { event_media_changed, PAYLOAD_STRING },
+  [COVER_CHANGED]              = { event_cover_changed, PAYLOAD_VALUE },
+  [DISTRIBUTED_NOTIFICATION]   = { event_distributed_notification, PAYLOAD_VALUE },
+  [MENU_BAR_HIDDEN_CHANGED]    = { event_menu_bar_hidden_changed, PAYLOAD_VALUE },
+  [SYSTEM_WOKE]                = { event_system_woke, PAYLOAD_VALUE },
+  [SYSTEM_WILL_SLEEP]          = { event_system_will_sleep, PAYLOAD_VALUE },
+  [DISPLAY_RECONCILE]          = { event_display_reconcile, PAYLOAD_VALUE },
+  [SPACE_RECONCILE]            = { event_space_reconcile, PAYLOAD_VALUE },
+  [SHELL_REFRESH]              = { event_shell_refresh, PAYLOAD_VALUE },
+  [ANIMATOR_REFRESH]           = { event_animator_refresh, PAYLOAD_VALUE },
+  [MACH_MESSAGE]               = { event_mach_message, PAYLOAD_BORROWED },
+  [HOTLOAD]                    = { event_hotload, PAYLOAD_VALUE },
+  [SPACE_WINDOWS_CHANGED]      = { event_space_windows_changed, PAYLOAD_STRING },
+};
 
-void event_execute(struct event* event) {
+static void event_execute(struct event* event) {
   if (g_space_management_mode != 1 && event->type != SPACE_CHANGED) {
     bar_manager_poll_active_display(&g_bar_manager);
   }
-  event_handler[event->type](event->context);
+  g_events[event->type].handler(event->context);
   windows_unfreeze();
 }
 
+static void* event_copy_context(struct event* event) {
+  if (!event->context) return NULL;
+  switch (g_events[event->type].payload) {
+    case PAYLOAD_FLOAT: {
+      float* copy = malloc(sizeof(float));
+      *copy = *(float*)event->context;
+      return copy;
+    }
+    case PAYLOAD_STRING:
+      return string_copy(event->context);
+    case PAYLOAD_OBJECT:
+      return (void*)CFRetain(event->context);
+    case PAYLOAD_BORROWED:
+      assert(!"This event is posted on the main thread only");
+    case PAYLOAD_VALUE:
+      break;
+  }
+  return event->context;
+}
+
+static void event_release_context(struct event* event) {
+  if (!event->context) return;
+  enum payload payload = g_events[event->type].payload;
+  if (payload == PAYLOAD_FLOAT || payload == PAYLOAD_STRING)
+    free(event->context);
+  else if (payload == PAYLOAD_OBJECT)
+    CFRelease(event->context);
+}
+
+// Handles an event at once on the main thread. A foreign thread hands over a
+// copy and continues, because the main thread may be waiting for it.
 void event_post(struct event* event) {
   if (event->type == EVENT_TYPE_UNKNOWN) return;
+  if (pthread_main_np()) {
+    event_execute(event);
+    return;
+  }
 
-  // Waits, because the context may live on the stack of the caller. A provider
-  // that is called on a foreign thread hands over its data with dispatch_async.
-  if (pthread_main_np() == 0) {
-    dispatch_sync(dispatch_get_main_queue(), ^{ event_execute(event); });
-  } else event_execute(event); 
+  struct event copy = { event_copy_context(event), event->type };
+  dispatch_async(dispatch_get_main_queue(), ^{
+    struct event owned = copy;
+    event_execute(&owned);
+    event_release_context(&owned);
+  });
 }

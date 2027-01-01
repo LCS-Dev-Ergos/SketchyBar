@@ -1,5 +1,6 @@
 #include "animation.h"
 #include "event.h"
+#include <stdatomic.h>
 
 static double function_linear(double x) {
   return x;
@@ -27,9 +28,14 @@ static double function_circ(double x) {
 }
 
 static CVReturn animation_frame_callback(CVDisplayLinkRef display_link, const CVTimeStamp* now, const CVTimeStamp* output_time, CVOptionFlags flags, CVOptionFlags* flags_out, void* context) {
-  uint64_t hostTime = output_time->hostTime;
+  // While the main thread is busy, later frames replace the waiting one instead
+  // of queueing up behind it.
+  static _Atomic(uint64_t) waiting_frame;
+  if (atomic_exchange(&waiting_frame, output_time->hostTime)) return kCVReturnSuccess;
+
   dispatch_async(dispatch_get_main_queue(), ^{
-    struct event event = { (void*)hostTime, ANIMATOR_REFRESH };
+    uint64_t time = atomic_exchange(&waiting_frame, 0);
+    struct event event = { (void*)time, ANIMATOR_REFRESH };
     event_post(&event);
   });
   return kCVReturnSuccess;

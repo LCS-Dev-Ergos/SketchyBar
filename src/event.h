@@ -34,7 +34,6 @@ enum event_type {
   DISPLAY_RECONCILE,
   SPACE_RECONCILE,
 
-  INIT_MUTEX,
   EVENT_TYPE_COUNT
 };
 
