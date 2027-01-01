@@ -2,7 +2,6 @@
 #include <CoreFoundation/CoreFoundation.h>
 #include <CoreGraphics/CoreGraphics.h>
 #include <ApplicationServices/ApplicationServices.h>
-#include <sys/mman.h>
 #include <sys/stat.h>
 #include <time.h>
 #include "env_vars.h"
@@ -11,8 +10,8 @@
 #include "../script.h"
 
 #define array_count(a) (sizeof((a)) / sizeof(*(a)))
-#define max(a, b) (a > b ? a : b)
-#define min(a, b) (a < b ? a : b)
+#define max(a, b) ((a) > (b) ? (a) : (b))
+#define min(a, b) ((a) < (b) ? (a) : (b))
 #define clamp(x, l, u) (min(max(x, l), u))
 
 #define MAXLEN 512
@@ -166,7 +165,7 @@ static inline void pack_key_value_pair(char* cursor, struct key_value_pair* key_
   memcpy(cursor, key_value_pair->key, key_len);
   cursor += key_len;
   *cursor++ = '\0';
-  memcpy(cursor, key_value_pair->value, val_len);
+  if (val_len) memcpy(cursor, key_value_pair->value, val_len);
   cursor += val_len;
   *cursor++ = '\0';
   *cursor++ = '\0';
@@ -332,40 +331,9 @@ static inline void clip_rect(CGContextRef context, CGRect region, float clip, ui
   CFRelease(path);
 }
 
-static inline CGRect cgrect_mirror_y(CGRect rect, float y) {
-  CGRect mirrored_rect = rect;
-  mirrored_rect.origin.y = 2*y - rect.origin.y;
-  return mirrored_rect;
-}
-
 static inline bool cgrect_contains_point(CGRect* r, CGPoint* p) {
   return p->x >= r->origin.x && p->x <= r->origin.x + r->size.width &&
          p->y >= r->origin.y && p->y <= r->origin.y + r->size.height;
-}
-
-static inline char *string_escape_quote(char *s) {
-  if (!s) return NULL;
-
-  char *cursor = s;
-  int num_quotes = 0;
-
-  while (*cursor) {
-    if (*cursor == '"') ++num_quotes;
-    ++cursor;
-  }
-
-  if (!num_quotes) return NULL;
-
-  int size_in_bytes = (int)(cursor - s) + num_quotes;
-  char *result = malloc(sizeof(char) * (size_in_bytes+1));
-  result[size_in_bytes] = '\0';
-
-  for (char *dst = result, *cursor = s; *cursor; ++cursor) {
-    if (*cursor == '"') *dst++ = '\\';
-    *dst++ = *cursor;
-  }
-
-  return result;
 }
 
 static inline CFArrayRef cfarray_of_cfnumbers(void *values, size_t size, int count, CFNumberType type) {
@@ -405,15 +373,6 @@ static inline char *string_copy(char *s) {
   memcpy(result, s, length);
   result[length] = '\0';
   return result;
-}
-
-static inline char* read_file(char* path) {
-  int fd = open(path, O_RDONLY);
-  int len = lseek(fd, 0, SEEK_END);
-  char* file = mmap(0, len, PROT_READ, MAP_PRIVATE, fd, 0);
-  close(fd);
-  free(path);
-  return string_copy(file);
 }
 
 static inline char* resolve_path(char* path) {
@@ -543,9 +502,9 @@ static inline uint32_t display_id_for_space(uint32_t sid) {
   if (!uuid_string) return 0;
 
   CFUUIDRef uuid = CFUUIDCreateFromString(NULL, uuid_string);
-  uint32_t id = CGDisplayGetDisplayIDFromUUID(uuid);
+  uint32_t id = uuid ? CGDisplayGetDisplayIDFromUUID(uuid) : 0;
 
-  CFRelease(uuid);
+  if (uuid) CFRelease(uuid);
   CFRelease(uuid_string);
 
   return id;
