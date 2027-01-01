@@ -43,6 +43,17 @@ int main(void) {
   SEND("--remove", "inner");
   assert(g_bar_manager.bar_item_count == 0);
 
+  // A clone of a bracket has the members of its parent, but its own group.
+  SEND("--add", "item", "c", "left");
+  SEND("--add", "bracket", "parent", "c");
+  SEND("--clone", "copy", "parent");
+  assert(item("copy")->group && item("copy")->group != item("parent")->group);
+  assert(item("copy")->group->num_members == 2);
+  SEND("--remove", "parent");
+  SEND("--remove", "c");
+  assert(item("copy")->group->num_members == 1);
+  SEND("--remove", "copy");
+
   // The first member is a name, even where it reads like a popup position.
   SEND("--add", "item", "power.icon", "left");
   SEND("--add", "bracket", "power", "power.icon");

@@ -811,6 +811,15 @@ void bar_item_inherit_from_item(struct bar_item* bar_item, struct bar_item* ance
     }
   }
 
+  // A clone of a bracket is a bracket of its own around the same members.
+  if (ancestor->type == BAR_COMPONENT_GROUP && ancestor->group) {
+    bar_item->group = group_create();
+    group_add_member(bar_item->group, bar_item);
+    for (uint32_t i = 1; i < ancestor->group->num_members; i++) {
+      group_add_member(bar_item->group, ancestor->group->members[i]);
+    }
+  }
+
   if (ancestor->alias.name)
     bar_item->alias.name = string_copy(ancestor->alias.name);
   if (ancestor->alias.owner)
