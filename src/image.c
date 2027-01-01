@@ -128,7 +128,7 @@ bool image_load(struct image* image, char* path, FILE* rsp) {
 
 static bool image_data_equals(struct image* image, CFDataRef new_data_ref) {
   bool equals = false;
-  if (image->image_ref && image->data_ref) {
+  if (image->image_ref && image->data_ref && new_data_ref) {
     uint32_t old_len = CFDataGetLength(image->data_ref);
     uint32_t new_len = CFDataGetLength(new_data_ref);
     if (old_len == new_len)
@@ -158,7 +158,7 @@ bool image_set_image(struct image* image, CGImageRef new_image_ref, CGRect bound
 
   if (!forced && image_data_equals(image, new_data_ref)
       && CGSizeEqualToSize(image->size, bounds.size)   ) {
-    CFRelease(new_data_ref);
+    if (new_data_ref) CFRelease(new_data_ref);
     CGImageRelease(new_image_ref);
     return false;
   }

@@ -78,7 +78,10 @@ uint64_t *display_space_list(uint32_t did, int *count) {
   if (!uuid) return NULL;
 
   CFArrayRef display_spaces_ref = SLSCopyManagedDisplaySpaces(g_connection);
-  if (!display_spaces_ref) return NULL;
+  if (!display_spaces_ref) {
+    CFRelease(uuid);
+    return NULL;
+  }
 
   uint64_t *space_list = NULL;
   int display_spaces_count = CFArrayGetCount(display_spaces_ref);
@@ -88,19 +91,22 @@ uint64_t *display_space_list(uint32_t did, int *count) {
     CFStringRef identifier = CFDictionaryGetValue(display_ref,
                                                   CFSTR("Display Identifier"));
 
-    if (!CFEqual(uuid, identifier)) continue;
+    if (!identifier || !CFEqual(uuid, identifier)) continue;
 
     CFArrayRef spaces_ref = CFDictionaryGetValue(display_ref, CFSTR("Spaces"));
+    if (!spaces_ref) continue;
     int spaces_count = CFArrayGetCount(spaces_ref);
 
-    space_list = malloc(sizeof(uint64_t) * spaces_count);
+    space_list = calloc(max(spaces_count, 1), sizeof(uint64_t));
     *count = spaces_count;
 
     for (int j = 0; j < spaces_count; ++j) {
       CFDictionaryRef space_ref = CFArrayGetValueAtIndex(spaces_ref, j);
       CFNumberRef sid_ref = CFDictionaryGetValue(space_ref, CFSTR("id64"));
+      if (!sid_ref) continue;
       CFNumberGetValue(sid_ref, CFNumberGetType(sid_ref), &space_list[j]);
     }
+    break;
   }
   CFRelease(display_spaces_ref);
   CFRelease(uuid);
@@ -165,6 +171,16 @@ static CFStringRef display_active_display_uuid(void) {
   } else return SLSCopyActiveMenuBarDisplayIdentifier(g_connection);
 }
 
+// WindowServer names a display "Main" while displays share their spaces, which
+// is no UUID.
+static uint32_t display_id_for_uuid(CFStringRef uuid) {
+  CFUUIDRef uuid_ref = CFUUIDCreateFromString(NULL, uuid);
+  if (!uuid_ref) return 0;
+  uint32_t result = CGDisplayGetDisplayIDFromUUID(uuid_ref);
+  CFRelease(uuid_ref);
+  return result;
+}
+
 uint32_t display_active_display_id(void) {
   if (display_active_display_count() == 1) {
     uint32_t did = 0;
@@ -179,9 +195,7 @@ uint32_t display_active_display_id(void) {
 
   CFStringRef uuid = display_active_display_uuid();
   if (!uuid) return 0;
-  CFUUIDRef uuid_ref = CFUUIDCreateFromString(NULL, uuid);
-  uint32_t result = CGDisplayGetDisplayIDFromUUID(uuid_ref);
-  CFRelease(uuid_ref);
+  uint32_t result = display_id_for_uuid(uuid);
   CFRelease(uuid);
   return result;
 }
@@ -210,10 +224,7 @@ uint32_t display_arrangement_display_id(int arrangement) {
   int displays_count = CFArrayGetCount(displays);
   for (int i = 0; i < displays_count; ++i) {
     if ((i+1) != arrangement) continue;
-    CFUUIDRef uuid_ref = CFUUIDCreateFromString(NULL,
-                                                CFArrayGetValueAtIndex(displays, i));
-    result = CGDisplayGetDisplayIDFromUUID(uuid_ref);
-    CFRelease(uuid_ref);
+    result = display_id_for_uuid(CFArrayGetValueAtIndex(displays, i));
     break;
   }
 

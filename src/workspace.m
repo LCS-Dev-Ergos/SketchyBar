@@ -38,7 +38,9 @@ void workspace_event_handler_end(void *context) {
 
 void workspace_create_custom_observer (void **context, char* notification) {
     workspace_context *ws_context = *context;
-    [ws_context addCustomObserver:@(notification)];
+    // Without a name the observer would receive every notification.
+    NSString* name = [NSString stringWithUTF8String:notification];
+    if (name) [ws_context addCustomObserver:name];
 }
 
 int workspace_display_notch_height(uint32_t did)
@@ -87,6 +89,7 @@ char* workspace_copy_app_name_for_pid(pid_t pid) {
 CGImageRef workspace_icon_for_app(char* app) {
   @autoreleasepool {
     NSString* ns_app = [NSString stringWithUTF8String:app];
+    if (!ns_app) return NULL;
     NSURL* path = [[NSWorkspace sharedWorkspace] URLForApplicationWithBundleIdentifier:ns_app];
     if (!path) {
       bool recovered = false;
@@ -109,9 +112,9 @@ CGImageRef workspace_icon_for_app(char* app) {
 
     float scale = workspace_get_scale();
     NSRect rect = NSMakeRect( 0, 0, 32 * scale, 32 * scale);
-    return (CGImageRef)CFRetain([image CGImageForProposedRect: &rect
-                                                      context: NULL
-                                                        hints: NULL]);
+    return CGImageRetain([image CGImageForProposedRect: &rect
+                                               context: NULL
+                                                 hints: NULL]);
   }
 }
 

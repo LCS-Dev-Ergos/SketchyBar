@@ -50,7 +50,8 @@ void app_windows_clear_space(struct app_windows* windows, uint64_t sid) {
 
 void app_windows_register_notifications() {
   uint32_t window_count = 0;
-  uint32_t wid_list[g_windows.num_windows + g_hidden_windows.num_windows];
+  // At least one entry: an array of length 0 is undefined.
+  uint32_t wid_list[max(g_windows.num_windows + g_hidden_windows.num_windows, 1)];
   for (int i = 0; i < g_windows.num_windows; i++) {
     if (g_windows.windows[i].wid)
       wid_list[window_count++] = g_windows.windows[i].wid;
@@ -106,13 +107,14 @@ static bool app_window_suitable(struct app_window* window) {
 
 static void app_windows_post_event_for_space(struct app_windows* windows, uint64_t sid) {
   int index = mission_control_index(sid);
-  pid_t pid_list[windows->num_windows];
-  uint32_t pid_count[windows->num_windows];
-  char* pid_name[windows->num_windows];
+  // At least one entry: an array of length 0 is undefined.
+  pid_t pid_list[max(windows->num_windows, 1)];
+  uint32_t pid_count[max(windows->num_windows, 1)];
+  char* pid_name[max(windows->num_windows, 1)];
 
-  memset(&pid_list, 0, sizeof(pid_t)*windows->num_windows);
-  memset(&pid_count, 0, sizeof(uint32_t)*windows->num_windows);
-  memset(&pid_name, 0, sizeof(char*)*windows->num_windows);
+  memset(pid_list, 0, sizeof(pid_list));
+  memset(pid_count, 0, sizeof(pid_count));
+  memset(pid_name, 0, sizeof(pid_name));
 
   size_t length = 64;
   for (int i = 0; i < windows->num_windows; i++) {

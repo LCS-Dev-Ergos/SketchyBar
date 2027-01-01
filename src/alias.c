@@ -71,9 +71,10 @@ void menu_item_list_clear(struct menu_item_list* menu_item_list) {
 struct menu_item_list get_menu_item_list() {
   CFArrayRef window_list = CGWindowListCopyWindowInfo(kCGWindowListOptionAll,
                                                       kCGNullWindowID        );
+  struct menu_item_list menu_item_list = { 0 };
+  if (!window_list) return menu_item_list;
   int window_count = CFArrayGetCount(window_list);
 
-  struct menu_item_list menu_item_list;
   menu_item_list_init(&menu_item_list, window_count);
 
   int item_count = 0;
@@ -115,7 +116,7 @@ struct menu_item_list get_menu_item_list() {
       continue;
     }
 
-    uint64_t wid;
+    uint64_t wid = 0;
     CFNumberGetValue(window_id_ref,
                      CFNumberGetType(window_id_ref),
                      &wid                           );

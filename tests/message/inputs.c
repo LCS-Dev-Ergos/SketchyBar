@@ -1,8 +1,8 @@
 // Sends commands with out-of-range values to the daemon's message handlers:
 // numbers as long as the message, indices beyond the 32-bit masks, repeated
-// --reorder names, a graph of width 0 and more than 64 events. Each check
-// failed before its fix: the long number in every build, the others under
-// ASan and UBSan.
+// --reorder names, a graph of width 0, names that are not UTF-8 and more than
+// 64 events. Each check failed before its fix: the long number and the names
+// in every build, the others under ASan and UBSan.
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -66,9 +66,15 @@ int main(void) {
   SEND("--push", "load", "0.5", "0.25");
   assert(item("load")->graph.width == 0);
 
+  // Names that are not UTF-8 have no icon and no notification to observe.
+  response = harness_send("--set", "clock", "icon.background.image=app.\xff\xfe", NULL);
+  assert(strstr(response, "Invalid application name"));
+  free(response);
+  SEND("--add", "event", "broken", "\xff\xfe");
+
   // Events beyond the 64 bits of a subscription mask are refused with an error.
   char name[16];
-  for (int i = 0; i < 70; i++) {
+  for (int i = 1; i < 70; i++) {
     snprintf(name, sizeof(name), "event_%d", i);
     SEND("--add", "event", name);
   }
