@@ -141,6 +141,11 @@ static void event_mouse_dragged(void* context) {
     bar_manager_refresh(&g_bar_manager, false);
 }
 
+static bool mouse_over_any(void) {
+  return bar_manager_mouse_over_any_bar(&g_bar_manager)
+         || bar_manager_mouse_over_any_popup(&g_bar_manager);
+}
+
 static void event_mouse_entered(void* context) {
   uint32_t wid = get_wid_from_cg_event(context);
 
@@ -169,6 +174,18 @@ static void event_mouse_entered(void* context) {
   struct bar_item* bar_item = bar_manager_get_item_by_wid(&g_bar_manager,
                                                           wid,
                                                           NULL          );
+
+  // The bar or popup below the item saw no crossing.
+  if (bar_item && !mouse_over_any()) {
+    CGPoint point = CGEventGetLocation(context);
+    struct popup* popup_below = bar_manager_get_popup_by_point(&g_bar_manager,
+                                                               point          );
+    struct bar* bar_below = bar_manager_get_bar_by_point(&g_bar_manager, point);
+    if (popup_below) popup_below->mouse_over = true;
+    else if (bar_below) bar_below->mouse_over = true;
+    if (popup_below || bar_below)
+      bar_manager_handle_mouse_entered_global(&g_bar_manager);
+  }
 
   bar_manager_handle_mouse_entered(&g_bar_manager, bar_item);
 }
@@ -233,6 +250,14 @@ static void event_mouse_exited(void* context) {
   struct bar_item* bar_item = bar_manager_get_item_by_wid(&g_bar_manager,
                                                           wid,
                                                           &window        );
+
+  // As above, and the global exit already tells every item.
+  if (bar_item
+      && mouse_over_any()
+      && !bar_manager_contains_point(&g_bar_manager, point)) {
+    bar_manager_handle_mouse_exited_global(&g_bar_manager);
+    return;
+  }
 
   if (bar_item
       && bar_item->update_mask & UPDATE_EXITED_GLOBAL

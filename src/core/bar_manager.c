@@ -897,6 +897,31 @@ bool bar_manager_mouse_over_any_popup(struct bar_manager* bar_manager) {
   return false;
 }
 
+// Whether the point lies on a bar, a popup, or the gap that y_offset leaves
+// between a popup and its host.
+// shortcut: a pointer that leaves sideways from the gap reports no exit, track
+// the pointer there if popups with an offset have to close in that case.
+bool bar_manager_contains_point(struct bar_manager* bar_manager, CGPoint point) {
+  if (bar_manager_get_bar_by_point(bar_manager, point)
+      || bar_manager_get_popup_by_point(bar_manager, point)) {
+    return true;
+  }
+
+  for (uint32_t i = 0; i < bar_manager->bar_item_count; i++) {
+    struct bar_item* host = bar_manager->bar_items[i];
+    if (!host->drawing || !host->popup.drawing || host->popup.adid < 1) continue;
+
+    struct window* window = bar_item_get_window(host, host->popup.adid);
+    CGRect popup = { host->popup.window.origin, host->popup.window.frame.size };
+    CGRect column = CGRectUnion(popup, (CGRect){ window->origin,
+                                                 window->frame.size });
+    column.origin.x = popup.origin.x;
+    column.size.width = popup.size.width;
+    if (CGRectContainsPoint(column, point)) return true;
+  }
+  return false;
+}
+
 void bar_manager_custom_events_trigger(struct bar_manager* bar_manager, char* name, struct env_vars* env_vars) {
   uint64_t flag = custom_events_get_flag_for_name(&bar_manager->custom_events,
                                                   name                       );
@@ -928,6 +953,11 @@ void bar_manager_handle_mouse_entered_global(struct bar_manager* bar_manager) {
 }
 
 void bar_manager_handle_mouse_exited_global(struct bar_manager* bar_manager) {
+  for (uint32_t i = 0; i < bar_manager->bar_count; i++)
+    bar_manager->bars[i]->mouse_over = false;
+  for (uint32_t i = 0; i < bar_manager->bar_item_count; i++)
+    bar_manager->bar_items[i]->popup.mouse_over = false;
+
   bar_manager_custom_events_trigger(bar_manager,
                                     COMMAND_SUBSCRIBE_MOUSE_EXITED_GLOBAL,
                                     NULL                                  );

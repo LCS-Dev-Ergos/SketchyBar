@@ -75,6 +75,8 @@ scripts the tests run write only to a temporary directory.
   animations, out-of-range numbers and indices, names that are not UTF-8,
   WindowServer failures, item memory, the bar of a display, brackets and
   removal during animations.
+- `mouse_global_tests` moves a simulated pointer through items that cover the
+  bar and a popup, and expects one global mouse event when it enters or leaves.
 - `refused_window_tests` draws a bar, an item and a popup while a stub refuses
   every window. Drawing must skip them and ask for them again.
 - `mask_bounds_tests` exercises display associations at indices 31 and 32 and
