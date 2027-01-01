@@ -67,7 +67,7 @@ static int client_send_message(int argc, char **argv) {
     error("sketchybar-msg: 'env USER' not set! abort..\n");
   }
 
-  int message_length = argc;
+  int message_length = 1;
   int argl[argc];
 
   for (int i = 1; i < argc; ++i) {
@@ -75,7 +75,7 @@ static int client_send_message(int argc, char **argv) {
     message_length += argl[i] + 1;
   }
 
-  char* message = malloc((sizeof(char) * (message_length + 1)));
+  char* message = malloc(message_length);
   char* temp = message;
 
   for (int i = 1; i < argc; ++i) {
@@ -108,7 +108,9 @@ static int client_send_message(int argc, char **argv) {
 }
 
 static void acquire_lockfile(void) {
-  int handle = open(g_lock_file, O_CREAT | O_WRONLY, 0600);
+  int handle = open(g_lock_file,
+                    O_CREAT | O_WRONLY | O_NOFOLLOW | O_CLOEXEC,
+                    0600                                        );
   if (handle == -1) {
     error("%s: could not create lock-file! abort..\n", g_name);
   }
