@@ -30,8 +30,7 @@ option(SKETCHYBAR_LINK_COMPILE_COMMANDS "Point compile_commands.json in the sour
 set(SRC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 set(PRIVATE_FRAMEWORKS /System/Library/PrivateFrameworks)
 
-# The sources of the makefile, by layer: a file includes headers of its own
-# folder and of those listed before it, or of base/.
+# The sources of the makefile, by layer (see tools/check-layers.sh).
 set(SKETCHYBAR_SOURCES
     platform/context.c platform/display.c platform/display_nsscreen.m
     platform/layer.m platform/native_menu_windows.c platform/spaces.c
@@ -41,9 +40,10 @@ set(SKETCHYBAR_SOURCES
     render/alias.c render/animation.c render/background.c render/color.c
     render/font.c render/graph.c render/image.c render/shadow.c render/slider.c
     render/text.c
-    events/event.c
-    providers/app_windows.c providers/media.m providers/mouse.c providers/power.c
-    providers/volume.c providers/wifi.m
+    event.c
+    providers/app_windows.c providers/display_events.c providers/media.m
+    providers/mouse.c providers/power.c providers/volume.c providers/wifi.m
+    providers/workspace_observer.m
     core/bar.c core/bar_item.c core/bar_manager.c core/custom_events.c
     core/display_layout.c core/display_reconcile.c core/group.c core/hotload.c
     core/popup.c
@@ -102,6 +102,8 @@ enable_testing()
 # The client prints the version before it contacts a daemon or the window server.
 add_test(NAME version COMMAND sketchybar --version)
 set_tests_properties(version PROPERTIES PASS_REGULAR_EXPRESSION "^sketchybar-v[0-9]+\\.[0-9]+\\.[0-9]+")
+
+add_test(NAME layers COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tools/check-layers.sh)
 
 # Adds a test executable built from the given sources, with the sources
 # directory on the include path and the sanitizers of the build.

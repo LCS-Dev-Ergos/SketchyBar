@@ -1,6 +1,8 @@
 #include "render/animation.h"
-#include "events/event.h"
+#include "base/event.h"
 #include <stdatomic.h>
+
+struct animator g_animator;
 
 static double function_linear(double x) {
   return x;
@@ -123,19 +125,7 @@ static bool animation_update(struct animation* animation, uint64_t time, uint64_
 
   bool needs_update = animation->update_function(animation->target, value);
 
-  bool found_item = false;
-  for (uint32_t i = 0; i < g_bar_manager.bar_item_count; i++) {
-    if (needs_update
-        && (animation->target >= (void*)g_bar_manager.bar_items[i])
-        && (animation->target < ((void*)g_bar_manager.bar_items[i]
-                                 + sizeof(struct bar_item)         ))) {
-
-      bar_item_needs_update(g_bar_manager.bar_items[i]);
-      found_item = true;
-    }
-  }
-
-  if (!found_item && needs_update) g_bar_manager.bar_needs_update = true;
+  if (needs_update) g_animator.target_changed(animation->target);
 
   animation->finished = final_frame;
   if (animation->finished && animation->next) {

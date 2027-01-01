@@ -1,7 +1,7 @@
 #include <assert.h>
 #include <stdio.h>
 
-#include "events/event.h"
+#include "base/event.h"
 #include "harness.h"
 
 extern int g_space_management_mode;

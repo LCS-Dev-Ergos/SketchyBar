@@ -1,6 +1,4 @@
 #pragma once
-#include "core/bar_manager.h"
-#include "protocol/message.h"
 
 enum event_type {
   EVENT_TYPE_UNKNOWN,

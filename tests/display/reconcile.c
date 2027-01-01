@@ -9,11 +9,12 @@
 #include <unistd.h>
 
 #include "core/bar_manager.h"
-#include "events/event.h"
+#include "base/event.h"
 #include "core/display_layout.h"
 #include "core/display_reconcile.h"
 
 struct bar_manager g_bar_manager;
+struct animator g_animator;
 static struct bar g_bar;
 static struct display_layout g_layout;
 static bool g_locked;

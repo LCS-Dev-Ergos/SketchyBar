@@ -1,5 +1,4 @@
 #include "render/color.h"
-#include "core/bar_manager.h"
 #include "render/animation.h"
 
 static bool color_update_hex(struct color* color) {

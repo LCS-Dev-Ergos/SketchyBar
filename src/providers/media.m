@@ -1,5 +1,6 @@
 #include "providers/media.h"
-#include "events/event.h"
+#include "base/event.h"
+#include "base/helpers.h"
 #include <Foundation/Foundation.h>
 
 // The media remote private framework was locked for use on macOS 15.3.

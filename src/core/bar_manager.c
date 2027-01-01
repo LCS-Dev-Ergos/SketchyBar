@@ -3,7 +3,7 @@
 #include "platform/spaces.h"
 #include "core/bar.h"
 #include "core/bar_item.h"
-#include "events/event.h"
+#include "base/event.h"
 #include "base/env_vars.h"
 #include "base/helpers.h"
 #include "providers/wifi.h"
@@ -16,6 +16,11 @@
 #include "core/bar_level.h"
 #include "base/mask.h"
 #include "platform/native_menu_windows.h"
+#include "platform/extern.h"
+#include "ipc/mach.h"
+#include "platform/display.h"
+#include "providers/display_events.h"
+#include "providers/workspace_observer.h"
 
 
 static CLOCK_CALLBACK(clock_handler) {
@@ -61,8 +66,22 @@ static CLOCK_CALLBACK(native_menu_switch_handler) {
   if (changed) windows_unfreeze();
 }
 
+static void bar_manager_animation_changed(void* target) {
+  bool found_item = false;
+  for (uint32_t i = 0; i < g_bar_manager.bar_item_count; i++) {
+    struct bar_item* bar_item = g_bar_manager.bar_items[i];
+    if (target >= (void*)bar_item
+        && target < (void*)bar_item + sizeof(struct bar_item)) {
+      bar_item_needs_update(bar_item);
+      found_item = true;
+    }
+  }
+
+  if (!found_item) g_bar_manager.bar_needs_update = true;
+}
+
 void bar_manager_init(struct bar_manager* bar_manager) {
-  bar_manager->font_smoothing = false;
+  g_font_smoothing = false;
   bar_manager->any_bar_hidden = false;
   bar_manager->needs_ordering = false;
   bar_manager->bar_needs_update = false;
@@ -86,13 +105,14 @@ void bar_manager_init(struct bar_manager* bar_manager) {
   bar_manager->notch_offset = 0;
   bar_manager->notch_display_height = 0;
   bar_manager->active_adid = display_active_display_adid();
-  bar_manager->might_need_clipping = false;
+  g_clipping = (struct clipping) { 0 };
 
-  bar_manager->sticky = true;
+  g_windows_sticky = true;
 
   bar_manager->show_in_fullscreen = false;
 
-  image_init(&bar_manager->current_artwork);
+  image_init(&g_artwork.image);
+  g_artwork.request = begin_receiving_media_events;
   background_init(&bar_manager->background);
   bar_manager->background.bounds.size.height = 25;
   bar_manager->background.overrides_height = true;
@@ -106,7 +126,8 @@ void bar_manager_init(struct bar_manager* bar_manager) {
   bar_item_set_name(&bar_manager->default_item, string_copy("defaults"));
   custom_events_init(&bar_manager->custom_events);
 
-  animator_init(&bar_manager->animator);
+  animator_init(&g_animator);
+  g_animator.target_changed = bar_manager_animation_changed;
 
   int shell_refresh_frequency = 1;
 
@@ -236,7 +257,7 @@ void bar_manager_remove_item(struct bar_manager* bar_manager, struct bar_item* b
            sizeof(struct bar_item*)*bar_manager->bar_item_count);
   }
 
-  animator_cancel_within(&bar_manager->animator, bar_item, sizeof(struct bar_item));
+  animator_cancel_within(&g_animator, bar_item, sizeof(struct bar_item));
   bar_item_destroy(bar_item, true);
 }
 
@@ -314,8 +335,8 @@ bool bar_manager_set_notch_display_height(struct bar_manager* bar_manager, uint3
 }
 
 bool bar_manager_set_font_smoothing(struct bar_manager* bar_manager, bool smoothing) {
-  if (bar_manager->font_smoothing == smoothing) return false;
-  bar_manager->font_smoothing = smoothing;
+  if (g_font_smoothing == smoothing) return false;
+  g_font_smoothing = smoothing;
   return true;
 }
 
@@ -396,9 +417,9 @@ bool bar_manager_set_native_menu_switch(struct bar_manager* bar_manager, bool en
 }
 
 bool bar_manager_set_sticky(struct bar_manager *bar_manager, bool sticky) {
-  if (sticky == bar_manager->sticky) return false;
+  if (sticky == g_windows_sticky) return false;
 
-  bar_manager->sticky = sticky;
+  g_windows_sticky = sticky;
   bar_manager_reset(bar_manager);
   return true;
 }
@@ -505,6 +526,7 @@ static void bar_manager_clear_needs_update(struct bar_manager* bar_manager) {
 
   bar_manager->needs_ordering = false;
   bar_manager->bar_needs_update = false;
+  g_clipping.changed = false;
 }
 
 static void bar_manager_reset_bar_association(struct bar_manager* bar_manager) {
@@ -515,6 +537,7 @@ static void bar_manager_reset_bar_association(struct bar_manager* bar_manager) {
 void bar_manager_refresh(struct bar_manager* bar_manager, bool forced) {
   if (bar_manager->frozen) return;
   bar_manager->refresh_pending = false;
+  if (g_clipping.changed) bar_manager->bar_needs_update = true;
   if (forced) {
     bar_manager_reset_bar_association(bar_manager);
     for (uint32_t j = 0; j < bar_manager->bar_item_count; j++) {
@@ -651,7 +674,7 @@ void bar_manager_update_space_components(struct bar_manager* bar_manager, bool f
 
 void bar_manager_animator_refresh(struct bar_manager* bar_manager, uint64_t time) {
   bar_manager_freeze(bar_manager);
-  if (animator_update(&bar_manager->animator, time)) {
+  if (animator_update(&g_animator, time)) {
     bar_manager_unfreeze(bar_manager);
 
     if (bar_manager->bar_needs_resize) bar_manager_resize(bar_manager);
@@ -895,7 +918,7 @@ void bar_manager_display_changed(struct bar_manager* bar_manager) {
 
   bar_manager_handle_display_change(bar_manager);
   bar_manager_handle_space_change(bar_manager, true);
-  animator_renew_display_link(&bar_manager->animator);
+  animator_renew_display_link(&g_animator);
 }
 
 void bar_manager_handle_mouse_entered_global(struct bar_manager* bar_manager) {
@@ -997,11 +1020,11 @@ void bar_manager_handle_media_change(struct bar_manager* bar_manager, char* info
 
 void bar_manager_handle_media_cover_change(struct bar_manager* bar_manager, CGImageRef image) {
   bool needs_refresh = false;
-  if (image_set_image(&bar_manager->current_artwork, image, CGRectNull, false)){
+  if (image_set_image(&g_artwork.image, image, CGRectNull, false)){
     for (uint32_t i = 0; i < bar_manager->bar_item_count; i++) {
       struct bar_item* bar_item = bar_manager->bar_items[i];
       needs_refresh |= bar_item_set_media_cover(bar_item,
-                                                &bar_manager->current_artwork);
+                                                &g_artwork.image);
     }
   }
 
@@ -1053,7 +1076,7 @@ void bar_manager_handle_space_change(struct bar_manager* bar_manager, bool force
 
     if (bar_manager->bars[i]->dsid != dsid) {
       bar_manager->bars[i]->dsid = dsid;
-      if (!bar_manager->sticky && bar_manager->bars[i]->shown)
+      if (!g_windows_sticky && bar_manager->bars[i]->shown)
         bar_change_space(bar_manager->bars[i], dsid);
     }
     if (i == bar_manager->bar_count - 1)
@@ -1110,7 +1133,7 @@ void bar_manager_handle_system_will_sleep(struct bar_manager* bar_manager) {
   bar_manager_custom_events_trigger(bar_manager,
                                     COMMAND_SUBSCRIBE_SYSTEM_WILL_SLEEP,
                                     NULL                                );
-  animator_destroy_display_link(&bar_manager->animator);
+  animator_destroy_display_link(&g_animator);
   bar_manager->sleeps = true;
 }
 
@@ -1159,7 +1182,7 @@ void bar_manager_destroy(struct bar_manager* bar_manager) {
     if (!sent) mach_send_message(port, "k", 2, false);
   }
 
-  animator_destroy(&bar_manager->animator);
+  animator_destroy(&g_animator);
 
   while (bar_manager->bar_item_count > 0) {
     bar_manager_remove_item(bar_manager, bar_manager->bar_items[0]);
@@ -1181,7 +1204,7 @@ void bar_manager_destroy(struct bar_manager* bar_manager) {
 
   CFRunLoopTimerInvalidate(bar_manager->clock);
   CFRelease(bar_manager->clock);
-  image_destroy(&bar_manager->current_artwork);
+  image_destroy(&g_artwork.image);
 }
 
 void bar_manager_serialize(struct bar_manager* bar_manager, FILE* rsp) {
@@ -1201,10 +1224,10 @@ void bar_manager_serialize(struct bar_manager* bar_manager, FILE* rsp) {
                                               ? "bottom" : "top",
                indent, format_bool(bar_manager->topmost),
                indent, format_bool(bar_manager->native_menu_switch),
-               indent, format_bool(bar_manager->sticky),
+               indent, format_bool(g_windows_sticky),
                indent, format_bool(bar_manager->any_bar_hidden),
                indent, format_bool(bar_manager->shadow),
-               indent, format_bool(bar_manager->font_smoothing),
+               indent, format_bool(g_font_smoothing),
                indent, format_bool(bar_manager->show_in_fullscreen),
                indent, bar_manager->blur_radius,
                indent, bar_manager->margin         );

@@ -82,8 +82,7 @@ int main(void) {
 
   // A bar whose display is not listed has no clip.
   SEND("--set", "clock", "background.clip=0.5");
-  struct bar unlisted = { .adid = 0 };
-  assert(!background_clip_needs_update(&clock->background, &unlisted));
+  assert(!background_clip_needs_update(&clock->background, 0));
 
   // Events beyond the 64 bits of a subscription mask are refused with an error.
   char name[16];

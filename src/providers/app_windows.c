@@ -2,7 +2,9 @@
 #include "platform/spaces.h"
 #include "platform/workspace.h"
 #include "base/helpers.h"
-#include "events/event.h"
+#include "base/event.h"
+#include "platform/extern.h"
+#include "platform/display.h"
 
 extern pid_t g_pid;
 struct app_windows g_windows = { 0 };

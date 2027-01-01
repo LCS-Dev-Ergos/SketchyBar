@@ -2,8 +2,6 @@
 #include "render/shadow.h"
 #include "base/defines.h"
 
-extern CGImageRef workspace_icon_for_app(char* app);
-
 struct image {
   bool enabled;
 
@@ -28,6 +26,15 @@ struct image {
 
   struct image* link;
 };
+
+// The cover of the playing media, which images can link to. The first image
+// that asks for it starts its provider.
+struct artwork {
+  struct image image;
+  void (*request)(void);
+};
+
+extern struct artwork g_artwork;
 
 void image_init(struct image* image);
 bool image_set_enabled(struct image* image, bool enabled);

@@ -1,5 +1,5 @@
 #include "providers/power.h"
-#include "events/event.h"
+#include "base/event.h"
 
 uint32_t g_power_source = 0;
 

@@ -2,12 +2,13 @@
 #include "platform/workspace.h"
 #include "platform/spaces.h"
 #include "core/bar_manager.h"
-#include "events/event.h"
+#include "base/event.h"
 #include "platform/display.h"
 #include "base/helpers.h"
 #include "platform/window.h"
 #include "core/bar_level.h"
 #include "base/mask.h"
+#include "platform/extern.h"
 
 
 bool bar_draws_item(struct bar* bar, struct bar_item* bar_item) {
@@ -161,7 +162,7 @@ void bar_draw(struct bar* bar, bool forced) {
     g_bar_manager.bar_needs_update = true;
   }
 
-  if (g_bar_manager.might_need_clipping)
+  if (g_clipping.used)
     bar_check_for_clip_updates(bar);
 
   if (g_bar_manager.bar_needs_update && bar->window.surface) {

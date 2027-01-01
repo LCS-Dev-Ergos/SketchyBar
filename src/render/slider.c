@@ -1,5 +1,4 @@
 #include "render/slider.h"
-#include "core/bar_manager.h"
 #include "render/animation.h"
 
 static bool slider_set_width(struct slider* slider, uint32_t width) {

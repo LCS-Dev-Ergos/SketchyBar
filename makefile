@@ -17,8 +17,8 @@ ODIR     = bin
 SRC      = src
 
 # Sources and headers are found by name in the folders of the layers.
-LAYERS   = base platform ipc render events providers core protocol
-vpath %.c $(addprefix $(SRC)/,$(LAYERS))
+LAYERS   = base platform ipc render providers core protocol
+vpath %.c $(SRC) $(addprefix $(SRC)/,$(LAYERS))
 vpath %.m $(addprefix $(SRC)/,$(LAYERS))
 vpath %.h $(addprefix $(SRC)/,$(LAYERS))
 
@@ -27,7 +27,8 @@ _OBJ = alias.o background.o bar_item.o custom_events.o event.o graph.o \
 			 window.o window_reuse.o bar_manager.o display.o display_nsscreen.om group.o mach.o popup.o \
 			 animation.o workspace.om volume.o slider.o power.o wifi.om media.om \
 			 hotload.o app_windows.o layer.om surface.o context.o script.o \
-				 display_layout.o display_reconcile.o native_menu_windows.o protocol.o spaces.o
+				 display_layout.o display_reconcile.o native_menu_windows.o protocol.o spaces.o \
+				 display_events.o workspace_observer.om
 
 OBJ  = $(patsubst %, $(ODIR)/%, $(_OBJ))
 

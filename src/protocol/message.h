@@ -9,7 +9,7 @@
 #include "core/group.h"
 #include "render/slider.h"
 #include "ipc/mach.h"
-#include "events/event.h"
+#include "base/event.h"
 #include "base/helpers.h"
 #include "base/defines.h"
 

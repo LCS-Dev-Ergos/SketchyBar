@@ -1,5 +1,5 @@
 #include "render/shadow.h"
-#include "core/bar_manager.h"
+#include "render/animation.h"
 
 static double deg_to_rad = 2.* M_PI / 360.;
 

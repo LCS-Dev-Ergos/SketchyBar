@@ -1,5 +1,7 @@
 #include <Carbon/Carbon.h>
 #include "providers/mouse.h"
+#include "base/event.h"
+#include "base/strings.h"
 
 static const EventTypeSpec mouse_events [] = {
     { kEventClassMouse, kEventMouseUp },

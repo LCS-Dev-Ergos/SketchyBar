@@ -2,7 +2,6 @@
 #include <CoreVideo/CoreVideo.h>
 #include "base/helpers.h"
 
-extern struct bar_manager g_bar_manager;
 
 static inline int float_to_bits(float value) {
   int bits;
@@ -32,27 +31,27 @@ static inline float float_from_bits(int bits) {
 
 #define ANIMATE(f, o, p, t) \
 {\
-  if (g_bar_manager.animator.duration > 0) { \
-    animator_cancel_locked(&g_bar_manager.animator, (void*)o, f##_animated); \
+  if (g_animator.duration > 0) { \
+    animator_cancel_locked(&g_animator, (void*)o, f##_animated); \
     struct animation* animation = animation_create(); \
     animation_setup(animation, \
                     (void*)o, \
                     f##_animated, \
                     p, \
                     t, \
-                    g_bar_manager.animator.duration, \
-                    g_bar_manager.animator.interp_function ); \
-    animator_add(&g_bar_manager.animator, animation); \
+                    g_animator.duration, \
+                    g_animator.interp_function ); \
+    animator_add(&g_animator, animation); \
   } else { \
-    needs_refresh = animator_cancel(&g_bar_manager.animator, (void*)o, f##_animated); \
+    needs_refresh = animator_cancel(&g_animator, (void*)o, f##_animated); \
     needs_refresh |= f(o, t); \
   } \
 }
 
 #define ANIMATE_FLOAT(f, o, p, t) \
 {\
-  if (g_bar_manager.animator.duration > 0) { \
-    animator_cancel_locked(&g_bar_manager.animator, (void*)o, f##_animated); \
+  if (g_animator.duration > 0) { \
+    animator_cancel_locked(&g_animator, (void*)o, f##_animated); \
     struct animation* animation = animation_create(); \
     float initial_value = p; \
     float final_value = t; \
@@ -61,32 +60,32 @@ static inline float float_from_bits(int bits) {
                     f##_animated, \
                     float_to_bits(initial_value), \
                     float_to_bits(final_value), \
-                    g_bar_manager.animator.duration, \
-                    g_bar_manager.animator.interp_function ); \
+                    g_animator.duration, \
+                    g_animator.interp_function ); \
     animation->as_float = true; \
-    animator_add(&g_bar_manager.animator, animation); \
+    animator_add(&g_animator, animation); \
   } else { \
-    needs_refresh = animator_cancel(&g_bar_manager.animator, (void*)o, f##_animated); \
+    needs_refresh = animator_cancel(&g_animator, (void*)o, f##_animated); \
     needs_refresh |= f(o, t); \
   } \
 }
 
 #define ANIMATE_BYTES(f, o, p, t) \
 {\
-  if (g_bar_manager.animator.duration > 0) { \
-    animator_cancel_locked(&g_bar_manager.animator, (void*)o, f##_animated); \
+  if (g_animator.duration > 0) { \
+    animator_cancel_locked(&g_animator, (void*)o, f##_animated); \
     struct animation* animation = animation_create(); \
     animation_setup(animation, \
                     (void*)o, \
                     f##_animated, \
                     p, \
                     t, \
-                    g_bar_manager.animator.duration, \
-                    g_bar_manager.animator.interp_function ); \
+                    g_animator.duration, \
+                    g_animator.interp_function ); \
     animation->separate_bytes = true; \
-    animator_add(&g_bar_manager.animator, animation); \
+    animator_add(&g_animator, animation); \
   } else { \
-    needs_refresh = animator_cancel(&g_bar_manager.animator, (void*)o, f##_animated); \
+    needs_refresh = animator_cancel(&g_animator, (void*)o, f##_animated); \
     needs_refresh |= f(o, t); \
   } \
 }
@@ -139,7 +138,12 @@ struct animator {
   uint32_t duration;
   struct animation** animations;
   uint32_t animation_count;
+
+  // Called after a frame changed the target of an animation.
+  void (*target_changed)(void* target);
 };
+
+extern struct animator g_animator;
 
 void animator_init(struct animator* animator);
 void animator_add(struct animator* animator, struct animation* animation);

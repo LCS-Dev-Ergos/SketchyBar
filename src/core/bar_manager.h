@@ -21,11 +21,8 @@ struct bar_manager {
   bool shadow;
   bool topmost;
   bool native_menu_switch;
-  bool sticky;
-  bool font_smoothing;
   bool any_bar_hidden;
   bool needs_ordering;
-  bool might_need_clipping;
   bool bar_needs_update;
   bool bar_needs_resize;
   bool refresh_pending;
@@ -53,9 +50,9 @@ struct bar_manager {
   struct background background;
   struct custom_events custom_events;
 
-  struct animator animator;
-  struct image current_artwork;
 };
+
+extern struct bar_manager g_bar_manager;
 
 void bar_manager_init(struct bar_manager* bar_manager);
 void bar_manager_begin(struct bar_manager* bar_manager);

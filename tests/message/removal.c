@@ -15,18 +15,18 @@ int main(void) {
   SEND("--animate", "linear", "30",
        "--set", "clock", "width=100", "icon.y_offset=10",
        "--set", "date", "width=50");
-  uint32_t running = g_bar_manager.animator.animation_count;
+  uint32_t running = g_animator.animation_count;
   assert(running >= 3);
 
   // Only the animations of the other item remain, and the next frame runs
   // them alone.
   SEND("--remove", "clock");
-  assert(g_bar_manager.animator.animation_count > 0);
-  assert(g_bar_manager.animator.animation_count < running);
-  animator_update(&g_bar_manager.animator, mach_absolute_time());
+  assert(g_animator.animation_count > 0);
+  assert(g_animator.animation_count < running);
+  animator_update(&g_animator, mach_absolute_time());
 
   SEND("--remove", "date");
-  assert(g_bar_manager.animator.animation_count == 0);
+  assert(g_animator.animation_count == 0);
 
   printf("removal during animations: passed\n");
   return 0;

@@ -1,7 +1,7 @@
 #include "core/display_reconcile.h"
 #include "core/display_layout.h"
 #include "core/bar_manager.h"
-#include "events/event.h"
+#include "base/event.h"
 
 // Coalesce display notifications: a wake produces several CoreGraphics
 // callbacks, and each rebuild recreates every bar and item window.
@@ -83,7 +83,7 @@ void display_reconcile_run(struct bar_manager* bar_manager, bool unlocked) {
     bar_manager_handle_space_change(bar_manager, false);
     bar_manager->needs_ordering = true;
     bar_manager_refresh(bar_manager, true);
-    animator_renew_display_link(&bar_manager->animator);
+    animator_renew_display_link(&g_animator);
   } else {
     g_display_settle_until = 0;
     outcome = "changed, rebuilt";

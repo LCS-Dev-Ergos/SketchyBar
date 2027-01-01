@@ -23,7 +23,16 @@ struct background {
   uint32_t num_clips;
 };
 
-struct bar;
+struct surface;
+
+// Backgrounds that cut their shape out of the bar. Once one is used, the bar
+// looks for them; after a change it is drawn again at the next refresh.
+struct clipping {
+  bool used;
+  bool changed;
+};
+
+extern struct clipping g_clipping;
 
 void background_init(struct background* background);
 void background_calculate_bounds(struct background* background, uint32_t x, uint32_t y, uint32_t width, uint32_t height);
@@ -39,8 +48,8 @@ bool background_set_padding_right_animated(void* object, int value);
 void background_draw(struct background* background, CGContextRef context);
 
 struct background* background_get_clip(struct background* background, uint32_t adid);
-void background_clip_bar(struct background* background, int offset, struct bar* bar);
-bool background_clip_needs_update(struct background* background, struct bar* bar);
+void background_clip_bar(struct background* background, int offset, uint32_t adid, struct surface* surface);
+bool background_clip_needs_update(struct background* background, uint32_t adid);
 bool background_clips_bar(struct background* background);
 
 void background_clear_pointers(struct background* background);

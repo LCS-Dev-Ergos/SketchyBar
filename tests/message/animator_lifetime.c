@@ -30,7 +30,7 @@ int main(void) {
   for (int i = 0; i < 3; i++) {
     harness_begin();
     assert(g_links == 1);
-    assert(g_bar_manager.animator.animation_count == 0);
+    assert(g_animator.animation_count == 0);
     bar_manager_destroy(&g_bar_manager);
     assert(g_links == 0);
   }
@@ -41,22 +41,22 @@ int main(void) {
   struct bar_item* clock = g_bar_manager.bar_items[0];
   uint64_t second = CVGetHostClockFrequency();
   SEND("--animate", "linear", "60", "--set", "clock", "background.clip=0.5", "y_offset=10", "background.color=0xff102030");
-  animator_update(&g_bar_manager.animator, second);
-  animator_update(&g_bar_manager.animator, second + second / 2);
+  animator_update(&g_animator, second);
+  animator_update(&g_animator, second + second / 2);
   assert(clock->background.clip > 0.2f && clock->background.clip < 0.3f);
   assert(clock->y_offset > 3 && clock->y_offset < 7);
-  animator_update(&g_bar_manager.animator, 3 * second);
+  animator_update(&g_animator, 3 * second);
   assert(clock->background.clip == 0.5f);
   assert(clock->y_offset == 10);
   assert(clock->background.color.hex == 0xff102030);
-  assert(g_bar_manager.animator.animation_count == 0);
+  assert(g_animator.animation_count == 0);
 
   // Setting an animated fraction at once jumps to the end of its animation,
   // which passed the bits of the fraction as an integer, and then to the new
   // value. Only the new value remains, and the animation is gone.
   SEND("--animate", "linear", "60", "--set", "clock", "background.clip=0.25");
-  struct animation* animation = g_bar_manager.animator.animations[0];
-  assert(animator_cancel(&g_bar_manager.animator, animation->target, animation->update_function));
+  struct animation* animation = g_animator.animations[0];
+  assert(animator_cancel(&g_animator, animation->target, animation->update_function));
   assert(clock->background.clip == 0.25f);
   bar_manager_destroy(&g_bar_manager);
 
@@ -64,7 +64,7 @@ int main(void) {
   harness_begin();
   SEND("--add", "item", "clock", "left");
   SEND("--animate", "linear", "30", "--set", "clock", "width=100");
-  assert(g_bar_manager.animator.animation_count > 0);
+  assert(g_animator.animation_count > 0);
   bar_manager_destroy(&g_bar_manager);
   assert(g_links == 0);
 

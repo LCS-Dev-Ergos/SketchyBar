@@ -1,7 +1,7 @@
 #include <CoreWLAN/CoreWLAN.h>
 #include <SystemConfiguration/SystemConfiguration.h>
 #include "providers/wifi.h"
-#include "events/event.h"
+#include "base/event.h"
 
 static void update_ssid(SCDynamicStoreRef store, CFArrayRef keys, void* info) {
   @autoreleasepool {

@@ -17,7 +17,7 @@ int main(void) {
   assert(index >= 0);
   assert(g_bar_manager.bar_items[index]->y_offset == 5);
   assert(g_bar_manager.bar_items[index]->custom_width == 40);
-  assert(g_bar_manager.animator.animation_count == 0);
+  assert(g_animator.animation_count == 0);
 
   printf("animator without animations: passed\n");
   return 0;

@@ -3,8 +3,10 @@
 #include "base/helpers.h"
 #include "render/shadow.h"
 #include "platform/workspace.h"
-#include "providers/media.h"
+#include "platform/extern.h"
+#include "render/animation.h"
 
+struct artwork g_artwork;
 void image_init(struct image* image) {
   image->enabled = false;
   image->image_ref = NULL;
@@ -90,8 +92,8 @@ bool image_load(struct image* image, char* path, FILE* rsp) {
   } else if (strcmp(image->path, "media.artwork") == 0) {
     free(res_path);
     free(app);
-    begin_receiving_media_events();
-    return image_set_link(image, &g_bar_manager.current_artwork);
+    g_artwork.request();
+    return image_set_link(image, &g_artwork.image);
   } else if (file_exists(res_path)) {
     CGDataProviderRef data_provider = CGDataProviderCreateWithFilename(res_path);
     if (data_provider) {

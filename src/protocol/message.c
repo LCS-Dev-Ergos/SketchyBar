@@ -19,7 +19,6 @@ ANIMATED(bar_manager_set_notch_offset, struct bar_manager, uint32_t)
 ANIMATED(bar_manager_set_notch_width, struct bar_manager, uint32_t)
 ANIMATED(bar_manager_set_y_offset, struct bar_manager, int)
 
-extern struct bar_manager g_bar_manager;
 
 static struct bar_item** get_bar_items_for_regex(struct token reg, FILE* rsp, uint32_t* count) {
   struct bar_item** bar_items = NULL;
@@ -362,7 +361,7 @@ static bool bar_parse_property(FILE *rsp, char *message) {
     struct token state = get_token(&message);
     needs_refresh = bar_manager_set_font_smoothing(&g_bar_manager,
                                                    evaluate_boolean_state(state,
-                                                                          g_bar_manager.font_smoothing));
+                                                                          g_font_smoothing));
   } else if (token_equals(command, PROPERTY_SHADOW)) {
     struct token state = get_token(&message);
     needs_refresh = bar_manager_set_shadow(&g_bar_manager,
@@ -425,7 +424,7 @@ static bool bar_parse_property(FILE *rsp, char *message) {
     struct token token = get_token(&message);
     needs_refresh = bar_manager_set_sticky(&g_bar_manager,
                                            evaluate_boolean_state(token,
-                                                                  g_bar_manager.sticky));
+                                                                  g_windows_sticky));
   } else if (token_equals(command, PROPERTY_DISPLAY)) {
     struct token display = get_token(&message);
 
@@ -683,8 +682,8 @@ static bool handle_bar(struct request* request, FILE* rsp) {
 }
 
 static bool handle_animate(struct request* request, FILE* rsp) {
-  g_bar_manager.animator.interp_function = request->words[0].text[0];
-  g_bar_manager.animator.duration = token_to_uint32t(request->words[1]);
+  g_animator.interp_function = request->words[0].text[0];
+  g_animator.duration = token_to_uint32t(request->words[1]);
   return false;
 }
 
@@ -760,8 +759,8 @@ void handle_message_mach(struct mach_buffer* buffer) {
   if (!rsp) return;
   fprintf(rsp, "");
 
-  g_bar_manager.animator.interp_function = '\0';
-  g_bar_manager.animator.duration = 0;
+  g_animator.interp_function = '\0';
+  g_animator.duration = 0;
   bar_manager_freeze(&g_bar_manager);
   bool bar_needs_refresh = false;
   struct request request;
@@ -784,7 +783,7 @@ void handle_message_mach(struct mach_buffer* buffer) {
     g_bar_manager.bar_needs_update = true;
   }
 
-  animator_lock(&g_bar_manager.animator);
+  animator_lock(&g_animator);
   bar_manager_unfreeze(&g_bar_manager);
   g_bar_manager.refresh_pending = true;
 

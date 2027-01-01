@@ -1,10 +1,11 @@
 #include "render/background.h"
+#include "platform/surface.h"
 #include "render/image.h"
 #include "base/helpers.h"
 #include "render/shadow.h"
 #include "render/animation.h"
-#include "core/bar_manager.h"
 
+struct clipping g_clipping;
 void background_init(struct background* background) {
   background->enabled = false;
   background->clip = 0.f;
@@ -49,7 +50,7 @@ bool background_set_enabled(struct background* background, bool enabled) {
 
   if (background_clips_bar(background)) {
     background_reset_clip(background);
-    g_bar_manager.bar_needs_update = true;
+    g_clipping.changed = true;
   }
 
   background->enabled = enabled;
@@ -66,8 +67,7 @@ ANIMATED(background_set_color, struct background, uint32_t)
 static bool background_set_clip(struct background* background, float clip) {
   if (background->clip == clip) return false;
   background->clip = clip;
-  g_bar_manager.bar_needs_update = true;
-  g_bar_manager.might_need_clipping = true;
+  g_clipping = (struct clipping) { .used = true, .changed = true };
   if (clip > 0.f) background_set_enabled(background, true);
   return true;
 }
@@ -126,9 +126,9 @@ bool background_set_padding_right_animated(void* object, int value) {
   return background_set_padding_right(object, value);
 }
 
-bool background_clip_needs_update(struct background* background, struct bar* bar) {
+bool background_clip_needs_update(struct background* background, uint32_t adid) {
   if (background->clip == 0.f || !background->enabled) return false;
-  struct background* clip = background_get_clip(background, bar->adid);
+  struct background* clip = background_get_clip(background, adid);
   if (!clip) return false;
   if (!CGRectEqualToRect(background->bounds, clip->bounds)) return true;
   if (background->corner_radius != clip->corner_radius) return true;
@@ -183,10 +183,10 @@ static void clip_rect(CGContextRef context, CGRect region, float clip, uint32_t 
   CFRelease(path);
 }
 
-void background_clip_bar(struct background* background, int offset, struct bar* bar) {
-  if (!background_clips_bar(background) || !bar->window.surface) return;
+void background_clip_bar(struct background* background, int offset, uint32_t adid, struct surface* surface) {
+  if (!background_clips_bar(background) || !surface) return;
 
-  struct background* clip = background_get_clip(background, bar->adid);
+  struct background* clip = background_get_clip(background, adid);
   if (!clip) return;
   background_update_clip(background, clip);
 
@@ -194,7 +194,7 @@ void background_clip_bar(struct background* background, int offset, struct bar* 
   background_bounds.origin.x += offset + background->x_offset;
   background_bounds.origin.y += background->y_offset;
 
-  clip_rect(bar->window.surface->context,
+  clip_rect(surface->context,
             background_bounds,
             background->clip,
             background->corner_radius);

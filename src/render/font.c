@@ -1,6 +1,5 @@
 #include "render/font.h"
 #include "render/animation.h"
-#include "core/bar_manager.h"
 
 void font_register(char* font_path) {
   CFStringRef url_string = CFStringCreateWithCString(kCFAllocatorDefault,

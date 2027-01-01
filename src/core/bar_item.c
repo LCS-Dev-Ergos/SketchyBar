@@ -2,7 +2,7 @@
 #include <limits.h>
 #include "core/bar_item.h"
 #include "core/bar_manager.h"
-#include "events/event.h"
+#include "base/event.h"
 #include "core/hotload.h"
 #include "providers/mouse.h"
 #include "providers/volume.h"
@@ -11,6 +11,9 @@
 #include "base/mask.h"
 #include "providers/app_windows.h"
 #include "platform/window.h"
+#include "ipc/script.h"
+#include "ipc/mach.h"
+#include "providers/display_events.h"
 
 struct bar_item* bar_item_create(void) {
   struct bar_item* bar_item = malloc(sizeof(struct bar_item));
@@ -721,9 +724,9 @@ uint32_t bar_item_calculate_bounds(struct bar_item* bar_item, uint32_t bar_heigh
 bool bar_item_clip_needs_update_for_bar(struct bar_item* bar_item, struct bar* bar) {
   bool needs_update = false;
 
-  needs_update |= background_clip_needs_update(&bar_item->background, bar)
-               || background_clip_needs_update(&bar_item->icon.background, bar)
-               || background_clip_needs_update(&bar_item->label.background, bar);
+  needs_update |= background_clip_needs_update(&bar_item->background, bar->adid)
+               || background_clip_needs_update(&bar_item->icon.background, bar->adid)
+               || background_clip_needs_update(&bar_item->label.background, bar->adid);
 
   return needs_update;
 }
@@ -735,9 +738,9 @@ bool bar_item_clips_bar(struct bar_item* bar_item) {
 }
 
 void bar_item_clip_bar(struct bar_item* bar_item, int offset, struct bar* bar) {
-  background_clip_bar(&bar_item->background, offset, bar);
-  background_clip_bar(&bar_item->icon.background, offset, bar);
-  background_clip_bar(&bar_item->label.background, offset, bar);
+  background_clip_bar(&bar_item->background, offset, bar->adid, bar->window.surface);
+  background_clip_bar(&bar_item->icon.background, offset, bar->adid, bar->window.surface);
+  background_clip_bar(&bar_item->label.background, offset, bar->adid, bar->window.surface);
 }
 
 void bar_item_draw(struct bar_item* bar_item, CGContextRef context) {
@@ -1158,7 +1161,7 @@ void bar_item_parse_set_message(struct bar_item* bar_item, char* message, FILE* 
                       -1,
                       0,
                       INTERP_FUNCTION_LINEAR               );
-      animator_add(&g_bar_manager.animator, animation);
+      animator_add(&g_animator, animation);
     }
     else {
       ANIMATE(bar_item_set_width,

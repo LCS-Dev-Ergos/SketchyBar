@@ -94,6 +94,18 @@ int main(void) {
   bar_manager_refresh_pending(&g_bar_manager);
   assert(!g_bar_manager.refresh_pending);
 
+  // A background that clips the bar has the bar drawn again, once.
+  harness_queued = true;
+  SEND("--set", "a", "background.clip=0.5");
+  assert(g_clipping.used && g_clipping.changed);
+  harness_queued = false;
+  bar_manager_refresh_pending(&g_bar_manager);
+  assert(g_clipping.used && !g_clipping.changed);
+
+  // Every image of the artwork shares the one of the playing media.
+  SEND("--set", "a", "background.image=media.artwork");
+  assert(g_bar_manager.bar_items[2]->background.image.link == &g_artwork.image);
+
   // Bars on displays 1 and 3: the second one is that of display 3, and display
   // 2 has none.
   struct bar first = { .adid = 1, .hidden = true };

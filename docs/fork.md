@@ -15,6 +15,28 @@ fork.
 - The local clone names the fork `origin` and upstream `upstream`, with
   pushing to upstream disabled.
 
+## Source layout
+
+Upstream keeps its sources directly in `src/`. This fork sorts them into layers,
+and a file includes only headers of its own folder and of those listed before
+it. `tools/check-layers.sh` checks this, also as a CTest test.
+
+| Folder       | Contents                                                       |
+| ------------ | -------------------------------------------------------------- |
+| `base/`      | Strings, tokens, environment variables, masks, the event queue interface |
+| `platform/`  | WindowServer: displays, spaces, windows, surfaces, layers      |
+| `ipc/`       | Mach transport, validation of messages, scripts                |
+| `render/`    | Text, images, backgrounds, colors, graphs, sliders, animations |
+| `providers/` | System sources that post events: volume, power, media, mouse   |
+| `core/`      | The bar manager, bars, items, groups, popups, reload           |
+| `protocol/`  | Splitting client messages into requests and applying them      |
+
+`src/event.c` handles the events of all layers and `src/sketchybar.c` starts
+them. A lower layer that has to tell a higher one something sets a flag or calls
+a function that the higher one registered, as the animator does. Git follows the
+moved files when it merges an upstream release; a file that upstream adds has to
+be placed by hand.
+
 ## Upstream releases
 
 `.github/workflows/sync-upstream.yml` runs every Monday and on demand. When

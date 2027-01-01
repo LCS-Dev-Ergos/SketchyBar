@@ -1,5 +1,5 @@
 #include "core/bar_manager.h"
-#include "events/event.h"
+#include "base/event.h"
 #include "core/hotload.h"
 #include "ipc/script.h"
 #include "platform/window_reuse.h"

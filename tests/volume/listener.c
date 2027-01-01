@@ -44,7 +44,7 @@ OSStatus AudioObjectRemovePropertyListener(AudioObjectID id, const AudioObjectPr
 }
 
 void event_post(struct event* event) {
-  // As in src/events/event.c, a foreign thread waits for the main thread.
+  // As in src/event.c, a foreign thread waits for the main thread.
   if (!pthread_main_np()) {
     dispatch_sync(dispatch_get_main_queue(), ^{ event_post(event); });
     return;

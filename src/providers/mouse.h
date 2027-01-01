@@ -1,5 +1,6 @@
 #pragma once
-#include "events/event.h"
+#include "base/env_vars.h"
+#include <stdbool.h>
 
 void mouse_begin(void);
 char* get_type_description(uint32_t type, uint32_t mouse_button_code);

@@ -1,10 +1,11 @@
-#include "events/event.h"
+#include "base/event.h"
 #include "core/bar_manager.h"
 #include "core/custom_events.h"
 #include "core/hotload.h"
 #include "core/display_reconcile.h"
+#include "protocol/message.h"
+#include <pthread.h>
 
-extern struct bar_manager g_bar_manager;
 extern int g_connection;
 extern int g_space_management_mode;
 

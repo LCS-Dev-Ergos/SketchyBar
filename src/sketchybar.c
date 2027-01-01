@@ -1,5 +1,5 @@
 #include "core/bar_manager.h"
-#include "events/event.h"
+#include "base/event.h"
 #include "platform/workspace.h"
 #include "ipc/mach.h"
 #include "providers/mouse.h"
@@ -9,6 +9,9 @@
 #include "help.h"
 #include "providers/media.h"
 #include "core/hotload.h"
+#include "platform/extern.h"
+#include "providers/display_events.h"
+#include "providers/workspace_observer.h"
 #include <libgen.h>
 #include <dlfcn.h>
 

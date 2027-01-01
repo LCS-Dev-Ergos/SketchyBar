@@ -7,7 +7,7 @@
 #include <unistd.h>
 
 #include "core/bar_manager.h"
-#include "events/event.h"
+#include "base/event.h"
 #include "core/hotload.h"
 
 char g_config_file[4096];

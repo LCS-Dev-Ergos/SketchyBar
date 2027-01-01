@@ -2,6 +2,7 @@
 #include "base/helpers.h"
 #include "platform/window.h"
 #include "platform/layer.h"
+#include "platform/extern.h"
 
 void surface_destroy(struct surface* surface) {
   if (!surface) return;

@@ -1,4 +1,5 @@
 #include "core/custom_events.h"
+#include "providers/workspace_observer.h"
 
 static struct custom_event* custom_event_create(void) {
   return malloc(sizeof(struct custom_event));

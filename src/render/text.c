@@ -1,5 +1,5 @@
 #include "render/text.h"
-#include "core/bar_manager.h"
+#include "render/animation.h"
 
 static void text_calculate_truncated_width(struct text* text, CFDictionaryRef attributes) {
   if (text->max_chars > 0) {
@@ -289,9 +289,9 @@ bool text_animate_scroll(struct text* text) {
   if (text->has_const_width && text->custom_width < text->width) return false;
   if (text->width == 0 || text->width == text->bounds.size.width) return false;
 
-  g_bar_manager.animator.duration = text->scroll_duration
+  g_animator.duration = text->scroll_duration
                                     * (text->bounds.size.width / text->width);
-  g_bar_manager.animator.interp_function = INTERP_FUNCTION_LINEAR;
+  g_animator.interp_function = INTERP_FUNCTION_LINEAR;
 
   bool needs_refresh = false;
   ANIMATE_FLOAT(text_set_scroll,
@@ -308,13 +308,13 @@ bool text_animate_scroll(struct text* text) {
                   0,
                   INTERP_FUNCTION_LINEAR );
   jump->as_float = true;
-  animator_add(&g_bar_manager.animator, jump);
+  animator_add(&g_animator, jump);
 
-  g_bar_manager.animator.duration = text->scroll_duration;
+  g_animator.duration = text->scroll_duration;
   ANIMATE_FLOAT(text_set_scroll, text, text->scroll, 0);
 
-  g_bar_manager.animator.duration = 0;
-  g_bar_manager.animator.interp_function = '\0';
+  g_animator.duration = 0;
+  g_animator.interp_function = '\0';
 
   return needs_refresh;
 }
@@ -442,9 +442,9 @@ bool text_parse_sub_domain(struct text* text, FILE* rsp, struct token property, 
   else if (token_equals(property, PROPERTY_HIGHLIGHT)) {
     bool highlight = evaluate_boolean_state(get_token(&message),
                                              text->highlight    );
-    if (g_bar_manager.animator.duration > 0) {
+    if (g_animator.duration > 0) {
       if (text->highlight && !highlight) {
-        animator_cancel(&g_bar_manager.animator,
+        animator_cancel(&g_animator,
                         text,
                         text_set_color_animated);
 
@@ -457,7 +457,7 @@ bool text_parse_sub_domain(struct text* text, FILE* rsp, struct token property, 
                       target          );
       }
       else if (!text->highlight && highlight) {
-        animator_cancel(&g_bar_manager.animator,
+        animator_cancel(&g_animator,
                         text,
                         text_set_highlight_color_animated);
 
@@ -522,7 +522,7 @@ bool text_parse_sub_domain(struct text* text, FILE* rsp, struct token property, 
                       -1,
                       0,
                       INTERP_FUNCTION_LINEAR               );
-      animator_add(&g_bar_manager.animator, animation);
+      animator_add(&g_animator, animation);
     }
     else {
       ANIMATE(text_set_width,
@@ -545,7 +545,7 @@ bool text_parse_sub_domain(struct text* text, FILE* rsp, struct token property, 
                                    false                                );
 
     if (changed
-        && g_bar_manager.animator.duration > 0) {
+        && g_animator.duration > 0) {
       uint32_t post_width = text_get_length(text, false);
       if (post_width != pre_width) {
         text_set_width(text, pre_width);
@@ -559,7 +559,7 @@ bool text_parse_sub_domain(struct text* text, FILE* rsp, struct token property, 
                         -1,
                         0,
                         INTERP_FUNCTION_LINEAR               );
-        animator_add(&g_bar_manager.animator, animation);
+        animator_add(&g_animator, animation);
       }
     }
 

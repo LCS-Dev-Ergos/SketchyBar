@@ -7,7 +7,6 @@
 #include "../../src/platform/window.c"
 #include "../../src/platform/window_reuse.c"
 
-struct bar_manager g_bar_manager;
 int g_connection;
 int64_t g_disable_capture;
 CFTypeRef g_transaction;

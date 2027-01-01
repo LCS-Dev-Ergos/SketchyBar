@@ -1,16 +1,16 @@
 #include "platform/window.h"
-#include "core/bar_manager.h"
 #include "base/helpers.h"
 #include "platform/surface.h"
 #include "platform/layer.h"
 #include "platform/window_reuse.h"
+#include "platform/extern.h"
 #include <pthread.h>
 
-extern struct bar_manager g_bar_manager;
 extern int64_t g_disable_capture;
 extern CGError (* SBSLSTransactionAddPostDecodeAction)(CFTypeRef, void (^)(void));
 
 int g_space = 0;
+bool g_windows_sticky;
 
 struct window_deferred_update {
   struct window* window;
@@ -117,7 +117,7 @@ void window_open(struct window* window, CGRect frame) {
   if (reused_window) window_move(window, window->origin);
 
 
-  if (g_bar_manager.sticky) {
+  if (g_windows_sticky) {
     if (!g_space) {
       g_space = SLSSpaceCreate(g_connection, 1, 0);
       SLSSpaceSetAbsoluteLevel(g_connection, g_space, 0);

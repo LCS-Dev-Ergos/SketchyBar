@@ -100,10 +100,12 @@ scripts the tests run write only to a temporary directory.
   while the main thread waits for them. They must hand over the volume without
   waiting; the earlier listeners hang the test.
 - `app_window_registration_tests` simulates a full scan of 11 Desktops and
-  checks that the window notification list is registered once afterward;
+  checks that the window notification list is registered once afterward,
   that the spaces are read once for all of its events, and that a scan with no
   displays does not register. The full-scan assertion fails on the earlier
   per-Desktop registration path.
+- `layers` runs `tools/check-layers.sh`, which fails when a source folder
+  includes a header of a layer above it (see `docs/fork.md`).
 - `sanitize` instruments sketchybar and the tests with ASan and UBSan.
 - `thread-sanitize` uses TSan and UBSan instead. Run it separately from ASan.
   Both stop at the first undefined behaviour.

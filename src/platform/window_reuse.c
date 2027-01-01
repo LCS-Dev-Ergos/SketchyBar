@@ -1,6 +1,7 @@
 #include "platform/window_reuse.h"
 #include "platform/window.h"
 #include "base/helpers.h"
+#include "platform/extern.h"
 
 struct reused_window {
   struct reused_window* next;

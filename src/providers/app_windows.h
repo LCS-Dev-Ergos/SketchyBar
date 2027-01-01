@@ -1,5 +1,6 @@
 #pragma once
-#include "events/event.h"
+#include <stdint.h>
+#include <sys/types.h>
 
 struct app_window {
   uint32_t wid;

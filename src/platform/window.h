@@ -29,6 +29,9 @@ struct window {
   struct surface* surface;
 };
 
+// Whether new windows belong to a space of their own, which every space shows.
+extern bool g_windows_sticky;
+
 struct window* window_create(void);
 void window_destroy(struct window* window);
 

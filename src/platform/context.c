@@ -1,6 +1,6 @@
 #include "platform/context.h"
-#include "render/animation.h"
-#include "core/bar_manager.h"
+
+bool g_font_smoothing;
 
 CGContextRef context_create(CGSize size, CGFloat scale) {
   size_t pixel_width = (size_t)ceil(size.width * scale);
@@ -21,6 +21,6 @@ CGContextRef context_create(CGSize size, CGFloat scale) {
 
   CGContextScaleCTM(context, scale, scale);
   CGContextSetInterpolationQuality(context, kCGInterpolationNone);
-  CGContextSetAllowsFontSmoothing(context, g_bar_manager.font_smoothing);
+  CGContextSetAllowsFontSmoothing(context, g_font_smoothing);
   return context;
 }

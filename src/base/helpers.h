@@ -5,12 +5,10 @@
 #include <time.h>
 #include "base/env_vars.h"
 #include "base/defines.h"
-#include "platform/extern.h"
 #include "base/files.h"
 #include "base/macros.h"
 #include "base/strings.h"
 #include "base/token.h"
-#include "ipc/script.h"
 
 #define MAXLEN 512
 
