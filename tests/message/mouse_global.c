@@ -35,16 +35,27 @@ static void place(struct window* window, uint32_t wid, float y, float height) {
   window->frame = (CGRect){ { 0, 0 }, { 100, height } };
 }
 
-// The listener notes each global event in a file; the events are its senders.
 static int count(const char* path, const char* sender) {
-  usleep(300000);
   FILE* file = fopen(path, "r");
-  if (!file) return 0;
+  assert(file);
   char line[64];
   int lines = 0;
   while (fgets(line, sizeof(line), file)) lines += !strncmp(line, sender, strlen(sender));
   fclose(file);
   return lines;
+}
+
+// The listener notes each global event in a file from a script, which a slow
+// machine may run late: wait for the expected events, then for a surplus one.
+static void expect(const char* path, int entered, int exited) {
+  for (int i = 0; i < 1000; i++) {
+    if (count(path, "mouse.entered.global") >= entered
+        && count(path, "mouse.exited.global") >= exited) break;
+    usleep(10000);
+  }
+  usleep(200000);
+  assert(count(path, "mouse.entered.global") == entered);
+  assert(count(path, "mouse.exited.global") == exited);
 }
 
 int main(void) {
@@ -78,23 +89,20 @@ int main(void) {
   // In and out through an item.
   cross(MOUSE_ENTERED, CLOCK, 20);
   cross(MOUSE_EXITED, CLOCK, 80);
-  assert(count(path, "mouse.entered.global") == 1);
-  assert(count(path, "mouse.exited.global") == 1);
+  expect(path, 1, 1);
 
   // From the item over the gap into the popup, and out through its row.
   cross(MOUSE_ENTERED, CLOCK, 20);
   cross(MOUSE_EXITED, CLOCK, 42);
   cross(MOUSE_ENTERED, ENTRY, 50);
-  assert(count(path, "mouse.entered.global") == 2);
-  assert(count(path, "mouse.exited.global") == 1);
+  expect(path, 2, 1);
   cross(MOUSE_EXITED, ENTRY, 80);
-  assert(count(path, "mouse.exited.global") == 2);
+  expect(path, 2, 2);
 
   // A second round still reports the entry: no window kept a stale state.
   cross(MOUSE_ENTERED, CLOCK, 20);
   cross(MOUSE_EXITED, CLOCK, 10);
-  assert(count(path, "mouse.entered.global") == 3);
-  assert(count(path, "mouse.exited.global") == 2);
+  expect(path, 3, 2);
 
   unlink(path);
   printf("global mouse events: passed\n");
