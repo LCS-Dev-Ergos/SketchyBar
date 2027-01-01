@@ -44,7 +44,7 @@ set(SKETCHYBAR_FRAMEWORKS
     "-framework Carbon" "-framework AppKit" "-framework QuartzCore"
     "-framework CoreAudio" "-framework CoreWLAN" "-framework CoreVideo"
     "-framework IOKit" "-framework SkyLight" "-framework DisplayServices"
-    "-framework MediaRemote")
+    "-framework MediaRemote" bsm)
 
 if(SKETCHYBAR_SANITIZE STREQUAL "address")
     set(SKETCHYBAR_SANITIZE_FLAGS -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer)
@@ -131,12 +131,12 @@ target_link_libraries(window_reuse_tests PRIVATE ${SKETCHYBAR_FRAMEWORKS})
 # The Mach receive callback runs on a private port instead of the bootstrap
 # port, with a recording handler.
 sketchybar_test(mach_server_tests tests/mach/server.c ${SRC}/mach.c)
-target_link_libraries(mach_server_tests PRIVATE "-framework CoreFoundation")
+target_link_libraries(mach_server_tests PRIVATE "-framework CoreFoundation" bsm)
 
 # Event sends to a full queue time out; without the timeout the test hangs
 # until CTest stops it.
 sketchybar_test(mach_send_tests tests/mach/send.c ${SRC}/mach.c)
-target_link_libraries(mach_send_tests PRIVATE "-framework CoreFoundation")
+target_link_libraries(mach_send_tests PRIVATE "-framework CoreFoundation" bsm)
 target_compile_definitions(mach_send_tests PRIVATE MACH_CLIENT_SEND_TIMEOUT_MS=200)
 set_tests_properties(mach_send_tests PROPERTIES TIMEOUT 20)
 

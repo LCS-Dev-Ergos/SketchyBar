@@ -1,9 +1,11 @@
 // Sends client and malformed messages to the receive callback of src/mach.c,
 // set up on a private port as mach_server_begin sets it up on the bootstrap
-// port, and checks which of them reach the handler.
+// port, and checks which of them reach the handler. The user of the daemon is
+// stubbed, so that the test's own messages can come from another user.
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 #include <CoreFoundation/CoreFoundation.h>
 
 #include "mach.h"
@@ -11,6 +13,9 @@
 
 char g_name[256];
 void mach_message_callback(CFMachPortRef port, void* message, CFIndex size, void* context);
+
+static uid_t g_user;
+uid_t geteuid(void) { return g_user; }
 
 static int handled;
 static char command[64];
@@ -54,6 +59,8 @@ static void send_raw(mach_port_t port, mach_msg_bits_t complex, uint32_t count, 
 }
 
 int main(void) {
+  g_user = getuid();
+
   // The first pair of NULs must lie within the descriptor, and the message
   // within the received size.
   struct mach_message message = { .header.msgh_bits = MACH_MSGH_BITS_COMPLEX,
@@ -127,6 +134,21 @@ int main(void) {
   run_until_handled(4);
   assert(handled == 4 && command[0] == '\0');
   assert(received_size == 2 && has_empty_token);
+
+  // A process of another user is not obeyed, and one of this user still is.
+  g_user = getuid() + 1;
+  mach_send_message(port, set, sizeof(set) - 1, false);
+  run_until_handled(5);
+  assert(handled == 4);
+  g_user = getuid();
+  mach_send_message(port, set, sizeof(set) - 1, false);
+  run_until_handled(5);
+  assert(handled == 5 && strcmp(command, "--set") == 0);
+
+  // Without the kernel's audit trailer the sender is unknown.
+  struct mach_buffer untrusted = { .message.header.msgh_size = sizeof(struct mach_message) };
+  untrusted.trailer.msgh_trailer_size = sizeof(untrusted.trailer);
+  assert(!mach_message_from_user(&untrusted.message.header, g_user));
 
   CFRelease(source);
   CFRelease(cf_port);
