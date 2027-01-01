@@ -488,6 +488,7 @@ bool bar_item_set_position(struct bar_item* bar_item, char* position) {
 
   if (bar_item->parent != NULL){
     popup_remove_item(&bar_item->parent->popup,bar_item);
+    bar_item->parent = NULL;
   }
 
   bar_item->position = position[0];
@@ -750,6 +751,7 @@ static void bar_item_clear_pointers(struct bar_item* bar_item) {
   bar_item->script = NULL;
   bar_item->click_script = NULL;
   bar_item->group = NULL;
+  bar_item->parent = NULL;
   bar_item->signal_args.env_vars.vars = NULL;
   bar_item->signal_args.env_vars.count = 0;
   bar_item->windows = NULL;
@@ -1168,8 +1170,6 @@ void bar_item_parse_set_message(struct bar_item* bar_item, char* message, FILE* 
         }
         struct bar_item* target_item = g_bar_manager.bar_items[item_index_for_name];
         popup_add_item(&target_item->popup, bar_item);
-      } else {
-        bar_item->parent = NULL;
       }
     }
     needs_refresh = true;

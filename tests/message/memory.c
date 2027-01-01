@@ -1,7 +1,9 @@
 // Commands that corrupted memory before: --move of an item relative to itself
 // left an unset slot in the item list, an image path starting with ~ was read
 // after it was freed, and a clone shared the graph samples and alias names of
-// its parent, which removing both freed twice. ASan reports the last two.
+// its parent, which removing both freed twice. An item that left a popup, or a
+// clone of one inside it, kept a pointer to the host after its removal. ASan
+// reports all but the first.
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -69,6 +71,18 @@ int main(void) {
   SEND("--remove", "alias.copy");
 
   assert(g_bar_manager.bar_item_count == 3);
+
+  // Neither an item that left the popup nor a clone refers to the host.
+  SEND("--add", "item", "host", "left");
+  SEND("--add", "item", "entry", "popup.host");
+  SEND("--clone", "entry.copy", "entry");
+  SEND("--set", "entry", "position=left");
+  SEND("--remove", "host");
+  SEND("--set", "entry", "position=right");
+  SEND("--set", "entry.copy", "position=right");
+  assert(!item("entry")->parent && !item("entry.copy")->parent);
+  assert(g_bar_manager.bar_item_count == 5);
+
   printf("message memory: passed\n");
   return 0;
 }
