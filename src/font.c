@@ -22,7 +22,7 @@ void font_register(char* font_path) {
 }
 
 void font_create_ctfont(struct font* font) {
-
+  // A name that is not UTF-8 selects the default font, like an unknown one.
   CFStringRef family_ref = CFStringCreateWithCString(NULL,
                                                      font->family,
                                                      kCFStringEncodingUTF8);
@@ -30,6 +30,9 @@ void font_create_ctfont(struct font* font) {
   CFStringRef style_ref = CFStringCreateWithCString(NULL,
                                                     font->style,
                                                     kCFStringEncodingUTF8);
+
+  if (!family_ref) family_ref = CFSTR("");
+  if (!style_ref) style_ref = CFSTR("");
 
   CFNumberRef size_ref = CFNumberCreate(NULL,
                                         kCFNumberFloat32Type,
@@ -95,6 +98,10 @@ void font_create_ctfont(struct font* font) {
         }
 
         CFStringRef tag = CFStringCreateWithCString(NULL, feature, kCFStringEncodingUTF8);
+        if (!tag) {
+          feature = strtok(NULL, ",");
+          continue;
+        }
         CFNumberRef value = CFNumberCreate(NULL, kCFNumberIntType, &feature_value);
 
         const void* setting_keys[] = { kCTFontOpenTypeFeatureTag,

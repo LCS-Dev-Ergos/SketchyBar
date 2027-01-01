@@ -129,6 +129,7 @@ bool background_set_padding_right_animated(void* object, int value) {
 bool background_clip_needs_update(struct background* background, struct bar* bar) {
   if (background->clip == 0.f || !background->enabled) return false;
   struct background* clip = background_get_clip(background, bar->adid);
+  if (!clip) return false;
   if (!CGRectEqualToRect(background->bounds, clip->bounds)) return true;
   if (background->corner_radius != clip->corner_radius) return true;
   if (background->x_offset != clip->x_offset) return true;
@@ -141,6 +142,7 @@ static void background_update_clip(struct background* background, struct backgro
   background_clear_pointers(clip);
 }
 
+// Returns NULL for a bar whose display WindowServer does not list.
 struct background* background_get_clip(struct background* background, uint32_t adid) {
   if (adid < 1) return NULL;
   if (background->num_clips < adid) {
@@ -172,6 +174,7 @@ void background_clip_bar(struct background* background, int offset, struct bar* 
   if (!background_clips_bar(background) || !bar->window.surface) return;
 
   struct background* clip = background_get_clip(background, bar->adid);
+  if (!clip) return;
   background_update_clip(background, clip);
 
   CGRect background_bounds = background->bounds;

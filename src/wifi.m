@@ -7,7 +7,7 @@ void update_ssid(SCDynamicStoreRef store, CFArrayRef keys, void* info) {
   @autoreleasepool {
     NSData* data = [[[CWWiFiClient sharedWiFiClient] interface] ssidData];
     char ssid[[data length] + 1];
-    memcpy(ssid, [data bytes], [data length]);
+    if (data) memcpy(ssid, [data bytes], [data length]);
     ssid[[data length]] = '\0'; 
 
     struct event event = { (void*) ssid, WIFI_CHANGED };

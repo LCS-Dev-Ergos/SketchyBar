@@ -53,6 +53,7 @@ static bool graph_is_rtl(struct graph* graph) {
 }
 
 void graph_draw(struct graph* graph, CGContextRef context) {
+  if (!graph->width) return;
   bool rtl = graph_is_rtl(graph);
   uint32_t x = graph->bounds.origin.x + (rtl ? graph->width : 0);
   uint32_t y = graph->bounds.origin.y;

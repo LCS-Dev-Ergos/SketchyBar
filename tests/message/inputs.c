@@ -66,11 +66,24 @@ int main(void) {
   SEND("--push", "load", "0.5", "0.25");
   assert(item("load")->graph.width == 0);
 
-  // Names that are not UTF-8 have no icon and no notification to observe.
+  // Names that are not UTF-8 have no icon, no notification to observe and no
+  // font.
   response = harness_send("--set", "clock", "icon.background.image=app.\xff\xfe", NULL);
   assert(strstr(response, "Invalid application name"));
   free(response);
   SEND("--add", "event", "broken", "\xff\xfe");
+  SEND("--set", "clock", "icon=x", "icon.font.family=\xff\xfe", "icon.font.style=\xff\xfe");
+  struct bar_item* clock = item("clock");
+  text_get_length(&clock->icon, false);
+  assert(clock->icon.font.ct_font && clock->icon.line.line);
+  SEND("--set", "clock", "icon.font.features=\xff\xfe\xff\xfe,liga");
+  text_get_length(&clock->icon, false);
+  assert(clock->icon.font.ct_font && clock->icon.line.line);
+
+  // A bar whose display is not listed has no clip.
+  SEND("--set", "clock", "background.clip=0.5");
+  struct bar unlisted = { .adid = 0 };
+  assert(!background_clip_needs_update(&clock->background, &unlisted));
 
   // Events beyond the 64 bits of a subscription mask are refused with an error.
   char name[16];

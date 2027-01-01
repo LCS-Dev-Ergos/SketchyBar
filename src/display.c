@@ -183,14 +183,15 @@ static uint32_t display_id_for_uuid(CFStringRef uuid) {
 
 uint32_t display_active_display_id(void) {
   if (display_active_display_count() == 1) {
+    // Reported once: this repeats for as long as no display is active.
+    static bool reported = false;
     uint32_t did = 0;
     uint32_t count = 0;
     CGGetActiveDisplayList(1, &did, &count);
-    if (count == 1) return did;
-    else {
+    if (count != 1 && !reported)
       printf("ERROR (id): No active display detected!\n");
-      return 0;
-    }
+    reported = count != 1;
+    return count == 1 ? did : 0;
   }
 
   CFStringRef uuid = display_active_display_uuid();

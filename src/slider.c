@@ -24,6 +24,7 @@ static bool slider_set_percentage(struct slider* slider, uint32_t percentage) {
 ANIMATED(slider_set_percentage, struct slider, uint32_t)
 
 uint32_t slider_get_percentage_for_point(struct slider* slider, CGPoint point) {
+  if (slider->background.bounds.size.width <= 0) return 0;
   float delta = point.x - slider->background.bounds.origin.x;
   if (delta < 0) delta = 0;
   uint32_t percentage = delta / slider->background.bounds.size.width * 100.f

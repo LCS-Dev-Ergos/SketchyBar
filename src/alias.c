@@ -111,8 +111,11 @@ struct menu_item_list get_menu_item_list() {
     CGRect bounds = CGRectNull;
     if (!CGRectMakeWithDictionaryRepresentation(bounds_ref, &bounds)) continue;
     char* owner_copy = cfstring_copy(owner_ref);
-    if (string_equals(owner_copy, "Window Server")) {
+    char* name_copy = cfstring_copy(name_ref);
+    if (!owner_copy || !name_copy
+        || string_equals(owner_copy, "Window Server")) {
       free(owner_copy);
+      free(name_copy);
       continue;
     }
 
@@ -123,7 +126,7 @@ struct menu_item_list get_menu_item_list() {
     
     struct menu_item* menu_item = menu_item_list.menu_items + item_count++;
     menu_item->owner = owner_copy;
-    menu_item->name = cfstring_copy(name_ref);
+    menu_item->name = name_copy;
     menu_item->x_pos = bounds.origin.x;
     menu_item->wid = wid;
     menu_item->layer = layer;
@@ -279,6 +282,9 @@ bool alias_update(struct alias* alias, bool forced) {
 }
 
 void alias_draw(struct alias* alias, CGContextRef context) {
+  // Without an image as its mask the color would fill the whole rectangle.
+  if (!alias->image.image_ref) return;
+
   if (alias->color_override) {
     CGContextSaveGState(context);
     image_draw(&alias->image, context);
