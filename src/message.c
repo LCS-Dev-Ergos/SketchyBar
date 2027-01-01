@@ -1,4 +1,5 @@
 #include "message.h"
+#include "protocol.h"
 #include "mask.h"
 #include "app_windows.h"
 #include "bar_manager.h"
@@ -60,21 +61,24 @@ static struct bar_item** get_bar_items_for_regex(struct token reg, FILE* rsp, ui
   return bar_items;
 }
 
-static void handle_domain_subscribe(FILE* rsp, struct token domain, char* message) {
+static bool handle_subscribe(struct request* request, FILE* rsp) {
+  char* message = request->arguments;
   struct token name = get_token(&message);
 
   int item_index_for_name = bar_manager_get_item_index_for_name(&g_bar_manager,
                                                                 name.text    );
   if (item_index_for_name < 0) {
     respond(rsp, "[!] Subscribe: Item not found '%s'\n", name.text);
-    return;
+    return false;
   }
   struct bar_item* bar_item = g_bar_manager.bar_items[item_index_for_name];
 
   bar_item_parse_subscribe_message(bar_item, message, rsp);
+  return false;
 }
 
-static void handle_domain_trigger(FILE* rsp, struct token domain, char* message) {
+static bool handle_trigger(struct request* request, FILE* rsp) {
+  char* message = request->arguments;
   struct token event = get_token(&message);
   struct env_vars env_vars;
   env_vars_init(&env_vars);
@@ -109,9 +113,11 @@ static void handle_domain_trigger(FILE* rsp, struct token domain, char* message)
     bar_manager_custom_events_trigger(&g_bar_manager, event.text, &env_vars);
   }
   env_vars_destroy(&env_vars);
+  return false;
 }
 
-static void handle_domain_push(FILE* rsp, struct token domain, char* message) {
+static bool handle_push(struct request* request, FILE* rsp) {
+  char* message = request->arguments;
   struct token name = get_token(&message);
 
   int item_index_for_name = bar_manager_get_item_index_for_name(&g_bar_manager,
@@ -119,12 +125,12 @@ static void handle_domain_push(FILE* rsp, struct token domain, char* message) {
 
   if (item_index_for_name < 0) {
     respond(rsp, "[!] Push: Item '%s' not found\n", name.text);
-    return;
+    return false;
   }
   struct bar_item* bar_item = g_bar_manager.bar_items[item_index_for_name];
   if (bar_item->type != BAR_COMPONENT_GRAPH) {
     respond(rsp, "[!] Push: Item '%s' not a graph\n", name.text);
-    return;
+    return false;
   }
   struct token y = get_token(&message);
   while (y.text && y.length > 0) {
@@ -132,9 +138,11 @@ static void handle_domain_push(FILE* rsp, struct token domain, char* message) {
     y = get_token(&message);
   }
   bar_item_needs_update(bar_item);
+  return false;
 }
 
-static void handle_domain_rename(FILE* rsp, struct token domain, char* message) {
+static bool handle_rename(struct request* request, FILE* rsp) {
+  char* message = request->arguments;
   struct token old_name  = get_token(&message);
   struct token new_name  = get_token(&message);
   int item_index_for_old_name = bar_manager_get_item_index_for_name(&g_bar_manager,
@@ -144,13 +152,15 @@ static void handle_domain_rename(FILE* rsp, struct token domain, char* message) 
   if (item_index_for_old_name < 0 || item_index_for_new_name >= 0) {
     respond(rsp, "[!] Rename: Failed to rename item: %s -> %s\n", old_name.text,
                                                                   new_name.text);
-    return;
+    return false;
   }
   bar_item_set_name(g_bar_manager.bar_items[item_index_for_old_name],
                     token_to_string(new_name)                        );
+  return false;
 }
 
-static void handle_domain_clone(FILE* rsp, struct token domain, char* message) {
+static bool handle_clone(struct request* request, FILE* rsp) {
+  char* message = request->arguments;
   struct token name = get_token(&message);
   struct token parent = get_token(&message);
   struct token modifier = get_token(&message);
@@ -163,12 +173,12 @@ static void handle_domain_clone(FILE* rsp, struct token domain, char* message) {
     parent_item = g_bar_manager.bar_items[parent_index];
   else {
     respond(rsp, "[!] Clone: Parent Item '%s' not found\n", parent.text);
-    return;
+    return false;
   }
 
   if (bar_manager_get_item_index_for_name(&g_bar_manager, name.text) >= 0) {
     respond(rsp, "[?] Clone: Item '%s' already exists\n", name.text);
-    return;
+    return false;
   }
   struct bar_item* bar_item = bar_manager_create_item(&g_bar_manager);
   bar_item_inherit_from_item(bar_item, parent_item);
@@ -178,9 +188,11 @@ static void handle_domain_clone(FILE* rsp, struct token domain, char* message) {
   else if (token_equals(modifier, ARGUMENT_COMMON_VAL_AFTER))
     bar_manager_move_item(&g_bar_manager, bar_item, parent_item, false);
   bar_item_needs_update(bar_item);
+  return false;
 }
 
-static void handle_domain_add(FILE* rsp, struct token domain, char* message) {
+static bool handle_add(struct request* request, FILE* rsp) {
+  char* message = request->arguments;
   struct token command  = get_token(&message);
 
   if (token_equals(command, COMMAND_ADD_EVENT)) {
@@ -191,7 +203,7 @@ static void handle_domain_add(FILE* rsp, struct token domain, char* message) {
                               notification                  )) {
       respond(rsp, "[!] Add: Event limit reached, cannot add '%s'\n", event.text);
     }
-    return;
+    return false;
   }
 
   struct token name = get_token(&message);
@@ -199,7 +211,7 @@ static void handle_domain_add(FILE* rsp, struct token domain, char* message) {
 
   if (bar_manager_get_item_index_for_name(&g_bar_manager, name.text) >= 0) {
     respond(rsp, "[?] Add: Item '%s' already exists\n", name.text);
-    return;
+    return false;
   }
   struct bar_item* bar_item = bar_manager_create_item(&g_bar_manager);
 
@@ -214,13 +226,13 @@ static void handle_domain_add(FILE* rsp, struct token domain, char* message) {
     respond(rsp, "[!] Add %s: Illegal position '%s'\n", name.text,
                                                         position.text);
     bar_manager_remove_item(&g_bar_manager, bar_item);
-    return;
+    return false;
   }
 
   if (!bar_item_set_name(bar_item, token_to_string(name))) {
     respond(rsp, "[!] Add: Illegal name '%s'\n", name.text);
     bar_manager_remove_item(&g_bar_manager, bar_item);
-    return;
+    return false;
   }
 
   if (token_equals(command, COMMAND_ADD_ITEM)) {
@@ -286,7 +298,7 @@ static void handle_domain_add(FILE* rsp, struct token domain, char* message) {
           free(bar_items);
         } else if (first) {
           bar_manager_remove_item(&g_bar_manager, bar_item);
-          return;
+          return false;
         }
         member = get_token(&message);
       }
@@ -309,7 +321,7 @@ static void handle_domain_add(FILE* rsp, struct token domain, char* message) {
 
         free(pair);
         bar_manager_remove_item(&g_bar_manager, bar_item);
-        return;
+        return false;
       }
       struct bar_item* target_item = g_bar_manager.bar_items[item_index_for_name];
       popup_add_item(&target_item->popup, bar_item);
@@ -318,13 +330,10 @@ static void handle_domain_add(FILE* rsp, struct token domain, char* message) {
   }
 
   bar_item_needs_update(bar_item);
+  return false;
 }
 
-static void handle_domain_default(FILE* rsp, struct token domain, char* message) {
-  bar_item_parse_set_message(&g_bar_manager.default_item, message, rsp);
-}
-
-static bool handle_domain_bar(FILE *rsp, struct token domain, char *message) {
+static bool bar_parse_property(FILE *rsp, char *message) {
   struct token command  = get_token(&message);
   bool needs_refresh = false;
 
@@ -472,29 +481,8 @@ static char* reformat_batch_key_value_pair(struct token token) {
   return rbr_msg;
 }
 
-static char* get_batch_line(char** message) {
-  char* cursor = *message;
-  bool end_of_batch = false;
-  while (true) {
-    if (*cursor == '\0' && *(cursor + 1) == '\0') {
-      end_of_batch = true;
-      break;
-    }
-
-    if (*cursor == '\0' && *(cursor + 1) == '-')
-      break;
-
-    cursor++;
-  }
-  char* rbr_msg = malloc(sizeof(char) * (cursor - *message + 2));
-  memcpy(rbr_msg, *message, sizeof(char) * (cursor - *message + 1));
-  *(rbr_msg + (cursor - *message + 1)) = '\0';
-  if (end_of_batch) *message = cursor;
-  else *message = cursor + 1;
-  return rbr_msg;
-}
-
-static void handle_domain_query(FILE* rsp, struct token domain, char* message) {
+static bool handle_query(struct request* request, FILE* rsp) {
+  char* message = request->arguments;
   struct token token = get_token(&message);
 
   if (token_equals(token, COMMAND_QUERY_DEFAULT_ITEMS)) {
@@ -505,7 +493,7 @@ static void handle_domain_query(FILE* rsp, struct token domain, char* message) {
                                                                   name.text      );
     if (item_index_for_name < 0) {
       respond(rsp, "[!] Query: Item '%s' not found\n", name.text);
-      return;
+      return false;
     }
     bar_item_serialize(g_bar_manager.bar_items[item_index_for_name], rsp);
   } else if (token_equals(token, COMMAND_QUERY_BAR)) {
@@ -522,13 +510,15 @@ static void handle_domain_query(FILE* rsp, struct token domain, char* message) {
                                                                   name.text      );
     if (item_index_for_name < 0) {
       respond(rsp, "[!] Query: Invalid query, or item '%s' not found \n", name.text);
-      return;
+      return false;
     }
     bar_item_serialize(g_bar_manager.bar_items[item_index_for_name], rsp);
   }
+  return false;
 }
 
-static void handle_domain_remove(FILE* rsp, struct token domain, char* message) {
+static bool handle_remove(struct request* request, FILE* rsp) {
+  char* message = request->arguments;
   struct token name = get_token(&message);
   uint32_t count = 0;
   struct bar_item** bar_items = NULL;
@@ -542,22 +532,24 @@ static void handle_domain_remove(FILE* rsp, struct token domain, char* message) 
                                                                   name.text      );
     if (item_index_for_name < 0) {
       respond(rsp, "[!] Remove: Item '%s' not found\n", name.text);
-      return;
+      return true;
     }
     bar_items = realloc(bar_items, sizeof(struct bar_item*));
     bar_items[0] = g_bar_manager.bar_items[item_index_for_name];
     count = 1;
   }
-  if (!bar_items || count == 0) return;
+  if (!bar_items || count == 0) return true;
 
   for (int i = 0; i < count; i++) {
     bar_manager_remove_item(&g_bar_manager, bar_items[i]);
   }
 
   if (bar_items) free(bar_items);
+  return true;
 }
 
-static void handle_domain_move(FILE* rsp, struct token domain, char* message) {
+static bool handle_move(struct request* request, FILE* rsp) {
+  char* message = request->arguments;
   struct token name = get_token(&message);
   struct token direction = get_token(&message);
   struct token reference = get_token(&message);
@@ -566,7 +558,7 @@ static void handle_domain_move(FILE* rsp, struct token domain, char* message) {
   int reference_item_index = bar_manager_get_item_index_for_name(&g_bar_manager, reference.text);
   if (item_index < 0 || reference_item_index < 0) {
       respond(rsp, "[!] Move: Item '%s' or '%s' not found\n", name.text, reference.text);
-      return;
+      return false;
   }
 
   bar_manager_move_item(&g_bar_manager,
@@ -575,9 +567,11 @@ static void handle_domain_move(FILE* rsp, struct token domain, char* message) {
                         token_equals(direction, ARGUMENT_COMMON_VAL_BEFORE));
 
   bar_item_needs_update(g_bar_manager.bar_items[item_index]);
+  return false;
 }
 
-static void handle_domain_order(FILE* rsp, struct token domain, char* message) {
+static bool handle_order(struct request* request, FILE* rsp) {
+  char* message = request->arguments;
   // An array of length 0 is undefined, and a --reorder without items only
   // reports the names it cannot find.
   struct bar_item* ordering[max(g_bar_manager.bar_item_count, 1)];
@@ -611,7 +605,151 @@ static void handle_domain_order(FILE* rsp, struct token domain, char* message) {
 
   bar_manager_sort(&g_bar_manager, ordering, count);
   bar_manager_refresh(&g_bar_manager, false);
+  return false;
 }
+
+static bool handle_set(struct request* request, FILE* rsp) {
+  struct token name = request->words[0];
+  uint32_t count = 0;
+  struct bar_item** bar_items = NULL;
+
+  if (name.length > 1 && name.text[0] == REGEX_DELIMITER
+      && name.text[name.length - 1] == REGEX_DELIMITER  ) {
+    bar_items = get_bar_items_for_regex(name, rsp, &count);
+  }
+  else {
+    int item_index_for_name = bar_manager_get_item_index_for_name(&g_bar_manager, name.text);
+    if (item_index_for_name < 0) {
+      respond(rsp, "[!] Set: Item not found '%s'\n", name.text);
+    } else {
+      bar_items = realloc(bar_items, sizeof(struct bar_item*));
+      bar_items[0] = g_bar_manager.bar_items[item_index_for_name];
+      count = 1;
+    }
+  }
+  if (!bar_items) return false;
+
+  char* message = request->arguments;
+  struct token token = get_token(&message);
+  while (token.text && token.length > 0) {
+    for (uint32_t i = 0; i < count; i++) {
+      struct token tmp = {string_copy(token.text), token.length};
+      char* rbr_msg = reformat_batch_key_value_pair(tmp);
+      free(tmp.text);
+      if (!rbr_msg) {
+        respond(rsp, "[!] Set (%s): Expected <key>=<value> pair, but got: '%s'\n", bar_items[i]->name, token.text);
+        break;
+      }
+      bar_item_parse_set_message(bar_items[i], rbr_msg, rsp);
+      free(rbr_msg);
+    }
+    token = get_token(&message);
+  }
+  free(bar_items);
+  return false;
+}
+
+static bool handle_default(struct request* request, FILE* rsp) {
+  char* message = request->arguments;
+  struct token token = get_token(&message);
+  while (token.text && token.length > 0) {
+    char* rbr_msg = reformat_batch_key_value_pair(token);
+    if (!rbr_msg) {
+      respond(rsp, "[!] Set (default): Expected <key>=<value> pair, but got: '%s'\n", token.text);
+      break;
+    }
+    bar_item_parse_set_message(&g_bar_manager.default_item, rbr_msg, rsp);
+    free(rbr_msg);
+    token = get_token(&message);
+  }
+  return false;
+}
+
+static bool handle_bar(struct request* request, FILE* rsp) {
+  bool needs_refresh = false;
+  char* message = request->arguments;
+  struct token token = get_token(&message);
+  while (token.text && token.length > 0) {
+    char* rbr_msg = reformat_batch_key_value_pair(token);
+    if (!rbr_msg) {
+      respond(rsp, "[!] Bar: Expected <key>=<value> pair, but got: '%s'\n", token.text);
+      break;
+    }
+    needs_refresh |= bar_parse_property(rsp, rbr_msg);
+    free(rbr_msg);
+    token = get_token(&message);
+  }
+  return needs_refresh;
+}
+
+static bool handle_animate(struct request* request, FILE* rsp) {
+  g_bar_manager.animator.interp_function = request->words[0].text[0];
+  g_bar_manager.animator.duration = token_to_uint32t(request->words[1]);
+  return false;
+}
+
+static bool handle_update(struct request* request, FILE* rsp) {
+  bar_manager_update(&g_bar_manager, true);
+  return true;
+}
+
+static bool handle_exit(struct request* request, FILE* rsp) {
+  bar_manager_destroy(&g_bar_manager);
+  exit(0);
+}
+
+static bool handle_hotload(struct request* request, FILE* rsp) {
+  hotload_set_state(evaluate_boolean_state(request->words[0], hotload_get_state()));
+  return false;
+}
+
+static bool handle_add_font(struct request* request, FILE* rsp) {
+  font_register(token_to_string(request->words[0]));
+  return false;
+}
+
+static bool handle_reload(struct request* request, FILE* rsp) {
+  char* message = request->arguments;
+  struct token path = get_token(&message);
+  if (path.length > 0 && !set_config_file_path(path.text)) {
+    respond(rsp, "[?] Reload: Invalid config path '%s'\n", path.text);
+    return false;
+  }
+
+  struct event event = { NULL, HOTLOAD };
+  event_post(&event);
+  return false;
+}
+
+static bool handle_unknown(struct request* request, FILE* rsp) {
+  respond(rsp, "[!] Unknown domain '%s'\n", request->domain.text);
+  return false;
+}
+
+// Applies a request to the bar. Returns whether the bar itself needs a refresh.
+typedef bool request_handler(struct request* request, FILE* rsp);
+static request_handler* const g_request_handlers[REQUEST_TYPE_COUNT] = {
+  [REQUEST_UNKNOWN]   = handle_unknown,
+  [REQUEST_SET]       = handle_set,
+  [REQUEST_DEFAULT]   = handle_default,
+  [REQUEST_ANIMATE]   = handle_animate,
+  [REQUEST_BAR]       = handle_bar,
+  [REQUEST_ADD]       = handle_add,
+  [REQUEST_CLONE]     = handle_clone,
+  [REQUEST_SUBSCRIBE] = handle_subscribe,
+  [REQUEST_PUSH]      = handle_push,
+  [REQUEST_UPDATE]    = handle_update,
+  [REQUEST_TRIGGER]   = handle_trigger,
+  [REQUEST_QUERY]     = handle_query,
+  [REQUEST_REORDER]   = handle_order,
+  [REQUEST_MOVE]      = handle_move,
+  [REQUEST_REMOVE]    = handle_remove,
+  [REQUEST_RENAME]    = handle_rename,
+  [REQUEST_EXIT]      = handle_exit,
+  [REQUEST_HOTLOAD]   = handle_hotload,
+  [REQUEST_ADD_FONT]  = handle_add_font,
+  [REQUEST_RELOAD]    = handle_reload,
+};
 
 void handle_message_mach(struct mach_buffer* buffer) {
   if (!buffer->message.descriptor.address) return;
@@ -625,165 +763,19 @@ void handle_message_mach(struct mach_buffer* buffer) {
   g_bar_manager.animator.interp_function = '\0';
   g_bar_manager.animator.duration = 0;
   bar_manager_freeze(&g_bar_manager);
-  struct token command = get_token(&message);
   bool bar_needs_refresh = false;
-
-  while (command.text && command.length > 0) {
+  struct request request;
+  while (request_next(&message, &request)) {
     // These read the layout, which earlier messages may have changed.
     if (g_bar_manager.refresh_pending
-        && (token_equals(command, DOMAIN_QUERY)
-            || token_equals(command, DOMAIN_ANIMATE))) {
+        && (request.type == REQUEST_QUERY || request.type == REQUEST_ANIMATE)) {
       bar_manager_unfreeze(&g_bar_manager);
       bar_manager_refresh_pending(&g_bar_manager);
       bar_manager_freeze(&g_bar_manager);
     }
 
-    if (token_equals(command, DOMAIN_SET)) {
-      struct token name = get_token(&message);
-      uint32_t count = 0;
-      struct bar_item** bar_items = NULL;
-
-      if (name.length > 1 && name.text[0] == REGEX_DELIMITER
-          && name.text[name.length - 1] == REGEX_DELIMITER  ) {
-        bar_items = get_bar_items_for_regex(name, rsp, &count);
-      }
-      else {
-        int item_index_for_name = bar_manager_get_item_index_for_name(&g_bar_manager, name.text);
-        if (item_index_for_name < 0) {
-          respond(rsp, "[!] Set: Item not found '%s'\n", name.text);
-        } else {
-          bar_items = realloc(bar_items, sizeof(struct bar_item*));
-          bar_items[0] = g_bar_manager.bar_items[item_index_for_name];
-          count = 1;
-        }
-      }
-      if (!bar_items || count == 0) {
-        char* rest = get_batch_line(&message);
-        free(rest);
-      } else {
-        struct token token = get_token(&message);
-        while (token.text && token.length > 0) {
-          for (int i = 0; i < count; i++) {
-            struct token tmp = {string_copy(token.text), token.length};
-            char* rbr_msg = reformat_batch_key_value_pair(tmp);
-            free(tmp.text);
-            if (!rbr_msg) {
-              respond(rsp, "[!] Set (%s): Expected <key>=<value> pair, but got: '%s'\n", bar_items[i]->name, token.text);
-              break;
-            }
-            bar_item_parse_set_message(bar_items[i], rbr_msg, rsp);
-            free(rbr_msg);
-          }
-          if (message && *message == '-') break;
-          token = get_token(&message);
-        }
-        free(bar_items);
-      }
-    } else if (token_equals(command, DOMAIN_DEFAULT)) {
-      struct token token = get_token(&message);
-      while (token.text && token.length > 0) {
-        char* rbr_msg = reformat_batch_key_value_pair(token);
-          if (!rbr_msg) {
-            respond(rsp, "[!] Set (default): Expected <key>=<value> pair, but got: '%s'\n", token.text);
-            break;
-          }
-        handle_domain_default(rsp, command, rbr_msg);
-        free(rbr_msg);
-        if (message && *message == '-') break;
-        token = get_token(&message);
-      }
-    } else if (token_equals(command, DOMAIN_ANIMATE)) {
-      g_bar_manager.animator.interp_function = get_token(&message).text[0];
-      g_bar_manager.animator.duration = token_to_uint32t(get_token(&message));
-    } else if (token_equals(command, DOMAIN_BAR)) {
-      struct token token = get_token(&message);
-      while (token.text && token.length > 0) {
-        char* rbr_msg = reformat_batch_key_value_pair(token);
-        if (!rbr_msg) {
-          respond(rsp, "[!] Bar: Expected <key>=<value> pair, but got: '%s'\n", token.text);
-          break;
-        }
-        bar_needs_refresh |= handle_domain_bar(rsp, command, rbr_msg);
-        free(rbr_msg);
-        if (message && *message == '-') break;
-        token = get_token(&message);
-      }
-    } else if (token_equals(command, DOMAIN_ADD)) {
-      char* rbr_msg = get_batch_line(&message);
-      handle_domain_add(rsp, command, rbr_msg);
-      free(rbr_msg);
-    } else if (token_equals(command, DOMAIN_CLONE)) {
-      char* rbr_msg = get_batch_line(&message);
-      handle_domain_clone(rsp, command, rbr_msg);
-      free(rbr_msg);
-    } else if (token_equals(command, DOMAIN_SUBSCRIBE)) {
-      char* rbr_msg = get_batch_line(&message);
-      handle_domain_subscribe(rsp, command, rbr_msg);
-      free(rbr_msg);
-    } else if (token_equals(command, DOMAIN_PUSH)) {
-      char* rbr_msg = get_batch_line(&message);
-      handle_domain_push(rsp, command, rbr_msg);
-      free(rbr_msg);
-    } else if (token_equals(command, DOMAIN_UPDATE)) {
-      bar_manager_update(&g_bar_manager, true);
-      bar_needs_refresh = true;
-    } else if (token_equals(command, DOMAIN_TRIGGER)) {
-      char* rbr_msg = get_batch_line(&message);
-      handle_domain_trigger(rsp, command, rbr_msg);
-      free(rbr_msg);
-    } else if (token_equals(command, DOMAIN_QUERY)) {
-      char* rbr_msg = get_batch_line(&message);
-      handle_domain_query(rsp, command, rbr_msg);
-      free(rbr_msg);
-    } else if (token_equals(command, DOMAIN_REORDER)) {
-      char* rbr_msg = get_batch_line(&message);
-      handle_domain_order(rsp, command, rbr_msg);
-      free(rbr_msg);
-    } else if (token_equals(command, DOMAIN_MOVE)) {
-      char* rbr_msg = get_batch_line(&message);
-      handle_domain_move(rsp, command, rbr_msg);
-      free(rbr_msg);
-    } else if (token_equals(command, DOMAIN_REMOVE)) {
-      char* rbr_msg = get_batch_line(&message);
-      handle_domain_remove(rsp, command, rbr_msg);
-      bar_needs_refresh = true;
-      free(rbr_msg);
-    } else if (token_equals(command, DOMAIN_RENAME)) {
-      char* rbr_msg = get_batch_line(&message);
-      handle_domain_rename(rsp, command, rbr_msg);
-      free(rbr_msg);
-    } else if (token_equals(command, DOMAIN_EXIT)) {
-      bar_manager_destroy(&g_bar_manager);
-      exit(0);
-    } else if (token_equals(command, DOMAIN_HOTLOAD)) {
-      struct token token = get_token(&message);
-      hotload_set_state(evaluate_boolean_state(token, hotload_get_state()));
-    } else if (token_equals(command, DOMAIN_ADD_FONT)) {
-      struct token token = get_token(&message);
-      font_register(token_to_string(token));
-    } else if (token_equals(command, DOMAIN_RELOAD)) {
-      char* rbr_msg = get_batch_line(&message);
-      char* cur = rbr_msg;
-      struct token token = get_token(&cur);
-
-      bool reload = false;
-      if (token.length > 0 && token.text) {
-        if (!set_config_file_path(token.text)) {
-          respond(rsp, "[?] Reload: Invalid config path '%s'\n", token.text);
-        } else reload = true;
-      } else reload = true;
-      free(rbr_msg);
-
-      if (reload) {
-        struct event event = { NULL, HOTLOAD };
-        event_post(&event);
-      }
-    } else {
-      char* rbr_msg = get_batch_line(&message);
-      respond(rsp, "[!] Unknown domain '%s'\n", command.text);
-      free(rbr_msg);
-    }
-    command = get_token(&message);
+    bar_needs_refresh |= g_request_handlers[request.type](&request, rsp);
+    request_destroy(&request);
   }
 
   if (bar_needs_refresh) {

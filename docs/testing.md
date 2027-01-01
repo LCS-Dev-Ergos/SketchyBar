@@ -94,6 +94,8 @@ scripts the tests run write only to a temporary directory.
 - `event_thread_tests` posts events from a foreign thread while the main thread
   waits for it. Each event must keep a copy of its data, and posting must not
   wait.
+- `message_protocol_tests` splits messages into requests (`src/protocol.c`)
+  without a bar.
 - `volume_listener_tests` calls the CoreAudio listeners on a foreign thread
   while the main thread waits for them. They must hand over the volume without
   waiting; the earlier listeners hang the test.

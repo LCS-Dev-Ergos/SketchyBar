@@ -37,7 +37,7 @@ set(SKETCHYBAR_SOURCES
     bar_manager.c display.c display_nsscreen.m group.c mach.c popup.c
     animation.c workspace.m volume.c slider.c power.c wifi.m media.m
     hotload.c app_windows.c layer.m surface.c context.c script.c
-    display_layout.c display_reconcile.c native_menu_windows.c)
+    display_layout.c display_reconcile.c native_menu_windows.c protocol.c)
 list(TRANSFORM SKETCHYBAR_SOURCES PREPEND ${SRC}/)
 
 set(SKETCHYBAR_FRAMEWORKS
@@ -171,6 +171,7 @@ sketchybar_message_test(message_animation_tests tests/message/animation.c)
 sketchybar_message_test(animator_lifetime_tests tests/message/animator_lifetime.c)
 sketchybar_message_test(event_thread_tests tests/message/event_threads.c)
 set_tests_properties(event_thread_tests PROPERTIES TIMEOUT 20)
+sketchybar_message_test(message_protocol_tests tests/message/protocol.c)
 sketchybar_message_test(message_bracket_tests tests/message/brackets.c)
 sketchybar_message_test(message_input_tests tests/message/inputs.c)
 sketchybar_message_test(message_windowserver_tests tests/message/windowserver.c)
