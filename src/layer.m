@@ -9,30 +9,33 @@
 - (void)invalidate;
 @end
 
+// The Carbon event loop does not drain an autorelease pool of its own.
 struct layer* layer_create(uint32_t cid, CGRect bounds) {
-  CALayer* calayer = [[CALayer layer] retain];
-  if (!calayer) return NULL;
+  @autoreleasepool {
+    CALayer* calayer = [[CALayer layer] retain];
+    if (!calayer) return NULL;
 
-  calayer.anchorPoint = CGPointZero;
-  calayer.position = CGPointZero;
-  calayer.bounds = bounds;
-  calayer.contentsScale = 2.0;
-  calayer.opaque = NO;
-  calayer.geometryFlipped = NO;
-  calayer.masksToBounds = NO;
+    calayer.anchorPoint = CGPointZero;
+    calayer.position = CGPointZero;
+    calayer.bounds = bounds;
+    calayer.contentsScale = 2.0;
+    calayer.opaque = NO;
+    calayer.geometryFlipped = NO;
+    calayer.masksToBounds = NO;
 
-  CAContext* context = [[CAContext contextWithCGSConnection:cid options:nil] retain];
-  if (!context) {
-    [calayer release];
-    return NULL;
+    CAContext* context = [[CAContext contextWithCGSConnection:cid options:nil] retain];
+    if (!context) {
+      [calayer release];
+      return NULL;
+    }
+    context.layer = calayer;
+
+    struct layer* layer = malloc(sizeof(struct layer));
+    memset(layer, 0, sizeof(struct layer));
+    layer->context = context;
+    layer->root = calayer;
+    return layer;
   }
-  context.layer = calayer;
-
-  struct layer* layer = malloc(sizeof(struct layer));
-  memset(layer, 0, sizeof(struct layer));
-  layer->context = context;
-  layer->root = calayer;
-  return layer;
 }
 
 uint32_t layer_get_context_id(struct layer* layer) {
@@ -40,31 +43,37 @@ uint32_t layer_get_context_id(struct layer* layer) {
 }
 
 void layer_set_bounds(struct layer* layer, CGRect bounds) {
-  CALayer* typed_layer = (CALayer*)layer->root;
-  if (!typed_layer) return;
+  @autoreleasepool {
+    CALayer* typed_layer = (CALayer*)layer->root;
+    if (!typed_layer) return;
 
-  [CATransaction setDisableActions:YES];
-  typed_layer.bounds = bounds;
-  typed_layer.position = CGPointZero;
+    [CATransaction setDisableActions:YES];
+    typed_layer.bounds = bounds;
+    typed_layer.position = CGPointZero;
+  }
 }
 
 void layer_set_contents(struct layer* layer, CGImageRef image) {
-  CALayer* typed_layer = (CALayer*)layer->root;
-  if (!typed_layer) return;
+  @autoreleasepool {
+    CALayer* typed_layer = (CALayer*)layer->root;
+    if (!typed_layer) return;
 
-  [CATransaction setDisableActions:YES];
-  typed_layer.contentsScale = 2.0;
-  typed_layer.contents = (id)image;
+    [CATransaction setDisableActions:YES];
+    typed_layer.contentsScale = 2.0;
+    typed_layer.contents = (id)image;
+  }
 }
 
 void layer_destroy(struct layer* layer) {
-  CAContext* typed_context = (CAContext*)layer->context;
-  typed_context.layer = nil;
-  [typed_context invalidate];
-  [typed_context release];
+  @autoreleasepool {
+    CAContext* typed_context = (CAContext*)layer->context;
+    typed_context.layer = nil;
+    [typed_context invalidate];
+    [typed_context release];
   
-  CALayer* typed_layer = (CALayer*)layer->root;
-  [typed_layer release];
+    CALayer* typed_layer = (CALayer*)layer->root;
+    [typed_layer release];
 
-  free(layer);
+    free(layer);
+  }
 }
