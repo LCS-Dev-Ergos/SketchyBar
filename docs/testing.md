@@ -57,7 +57,8 @@ scripts the tests run write only to a temporary directory.
 - `mach_send_tests` sends events and a client message to a full queue, which
   must time out and release the rights of the undelivered messages.
 - `script_tests` runs scripts through `src/ipc/script.c`: the environment, spaced
-  configuration paths and the alarm, shortened to one second.
+  configuration paths, the default signals and the alarm, shortened to one
+  second.
 - `reload_gate_tests` reproduces a burst of configuration reloads against
   counting stubs. It checks one launch per burst, a queued reload after
   event-port registration, and release of the barrier when a short-lived
@@ -99,6 +100,8 @@ scripts the tests run write only to a temporary directory.
 - `volume_listener_tests` calls the CoreAudio listeners on a foreign thread
   while the main thread waits for them. They must hand over the volume without
   waiting; the earlier listeners hang the test.
+- `workspace_observer_tests` registers a distributed notification three times,
+  as reloads do, posts it once and expects one event.
 - `app_window_registration_tests` simulates a full scan of 11 Desktops and
   checks that the window notification list is registered once afterward,
   that the spaces are read once for all of its events, and that a scan with no

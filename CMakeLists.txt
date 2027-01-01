@@ -167,6 +167,10 @@ sketchybar_test(volume_listener_tests tests/volume/listener.c)
 target_link_libraries(volume_listener_tests PRIVATE "-framework CoreFoundation" "-framework CoreAudio")
 set_tests_properties(volume_listener_tests PROPERTIES TIMEOUT 20)
 
+# Distributed notifications reach the observer through the run loop.
+sketchybar_test(workspace_observer_tests tests/workspace/observer.m ${SRC}/providers/workspace_observer.m)
+target_link_libraries(workspace_observer_tests PRIVATE "-framework AppKit" "-framework ApplicationServices")
+
 # Count WindowServer registrations across a complete Desktop-window scan.
 sketchybar_test(app_window_registration_tests tests/app_windows/registration.c ${SRC}/platform/spaces.c)
 target_link_options(app_window_registration_tests PRIVATE -F${PRIVATE_FRAMEWORKS})

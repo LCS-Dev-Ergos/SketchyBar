@@ -5,6 +5,7 @@
 #include <AppKit/AppKit.h>
 
 @interface workspace_context : NSObject {
+  NSMutableSet<NSString *> *_customNames;
 }
 - (id)init;
 - (void)addCustomObserver:(NSString *)name;
@@ -84,6 +85,12 @@ void forced_front_app_event(void) {
 }
 
 - (void)addCustomObserver:(NSString *)name {
+  // A reload adds the events of the configuration again, while this observer
+  // stays: a second registration would deliver each notification twice.
+  if ([_customNames containsObject:name]) return;
+  if (!_customNames) _customNames = [[NSMutableSet alloc] init];
+  [_customNames addObject:name];
+
   [[NSDistributedNotificationCenter defaultCenter] addObserver:self
                                                   selector:@selector(allDistributedNotifications:)
                                                   name:name
@@ -94,6 +101,7 @@ void forced_front_app_event(void) {
     [[[NSWorkspace sharedWorkspace] notificationCenter] removeObserver:self];
     [[NSNotificationCenter defaultCenter] removeObserver:self];
     [[NSDistributedNotificationCenter defaultCenter] removeObserver:self];
+    [_customNames release];
     [super dealloc];
 }
 
