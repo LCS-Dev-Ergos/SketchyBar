@@ -52,6 +52,13 @@ int main(void) {
     assert(elapsed >= 50 * NSEC_PER_MSEC && elapsed < 2 * NSEC_PER_SEC);
   }
 
+  // So does a client whose daemon no longer reads, and it leaves no port.
+  mach_msg_type_number_t client_names = port_name_count();
+  uint64_t start = now();
+  assert(!mach_send_message(port, event, sizeof(event) - 1, true));
+  assert(now() - start < 2 * NSEC_PER_SEC);
+  assert(port_name_count() == client_names);
+
   // The send rights of the undelivered events were released.
   mach_port_urefs_t refs;
   assert(mach_port_get_refs(task, port, MACH_PORT_RIGHT_SEND, &refs) == KERN_SUCCESS);

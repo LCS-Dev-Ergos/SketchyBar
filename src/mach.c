@@ -7,6 +7,12 @@
 
 #define MACH_EVENT_SEND_TIMEOUT_MS 100
 
+// Scripts wait for a busy daemon, but do not pile up behind one that hangs
+// (upstream #838).
+#ifndef MACH_CLIENT_SEND_TIMEOUT_MS
+#define MACH_CLIENT_SEND_TIMEOUT_MS 5000
+#endif
+
 mach_port_t mach_get_bs_port(char* bs_name) {
   mach_port_name_t task = mach_task_self();
 
@@ -66,6 +72,7 @@ char* mach_send_message(mach_port_t port, char* message, uint32_t len, bool awai
     if (mach_port_insert_right(task, response_port,
                                      response_port,
                                      MACH_MSG_TYPE_MAKE_SEND)!= KERN_SUCCESS) {
+      mach_port_mod_refs(task, response_port, MACH_PORT_RIGHT_RECEIVE, -1);
       return NULL;
     }
   }
@@ -100,19 +107,21 @@ char* mach_send_message(mach_port_t port, char* message, uint32_t len, bool awai
   // receiver that stops reading, such as a Lua process waiting on the daemon
   // itself, must not block the main thread for good (upstream #794).
   mach_msg_return_t result = mach_msg(&msg.header,
-                                      await_response
-                                      ? MACH_SEND_MSG
-                                      : MACH_SEND_MSG | MACH_SEND_TIMEOUT,
+                                      MACH_SEND_MSG | MACH_SEND_TIMEOUT,
                                       sizeof(struct mach_message),
                                       0,
                                       MACH_PORT_NULL,
                                       await_response
-                                      ? MACH_MSG_TIMEOUT_NONE
+                                      ? MACH_CLIENT_SEND_TIMEOUT_MS
                                       : MACH_EVENT_SEND_TIMEOUT_MS,
                                       MACH_PORT_NULL                     );
 
-  // A message that timed out returns to the sender as if received.
-  if (result == MACH_SEND_TIMED_OUT) mach_msg_destroy(&msg.header);
+  // A message that timed out returns to the sender as if received, with a send
+  // right for the response port that mach_msg_destroy does not release.
+  if (result == MACH_SEND_TIMED_OUT) {
+    mach_msg_destroy(&msg.header);
+    if (await_response) mach_port_deallocate(task, response_port);
+  }
 
   if (result != MACH_MSG_SUCCESS) {
     if (await_response) {

@@ -133,6 +133,7 @@ target_link_libraries(mach_server_tests PRIVATE "-framework CoreFoundation")
 # until CTest stops it.
 sketchybar_test(mach_send_tests tests/mach/send.c ${SRC}/mach.c)
 target_link_libraries(mach_send_tests PRIVATE "-framework CoreFoundation")
+target_compile_definitions(mach_send_tests PRIVATE MACH_CLIENT_SEND_TIMEOUT_MS=200)
 set_tests_properties(mach_send_tests PROPERTIES TIMEOUT 20)
 
 # Scripts run in a temporary directory, with a one-second alarm.
