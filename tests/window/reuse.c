@@ -41,7 +41,11 @@ int main(void) {
   assert(next.id == old.id && next.surface == old.surface);
   assert(window_releases == 0 && surface_destroys == 0);
 
+  // A window without a shadow does not serve one that needs it.
+  next.shadow = false;
   assert(windows_reuse_store(&next));
+  struct window shadowed = {.shadow = true};
+  assert(!windows_reuse_take(&shadowed));
   windows_reuse_end();
   assert(!windows_reuse_active());
   assert(window_releases == 1 && surface_destroys == 1);

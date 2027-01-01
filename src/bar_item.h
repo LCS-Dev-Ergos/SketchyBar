@@ -129,6 +129,7 @@ uint32_t bar_item_get_height(struct bar_item* bar_item);
 struct window* bar_item_get_window(struct bar_item* bar_item, uint32_t adid);
 void bar_item_remove_window(struct bar_item* bar_item, uint32_t adid);
 
+bool bar_item_reopen_window(struct bar_item* bar_item, struct window* window);
 CGPoint bar_item_calculate_shadow_offsets(struct bar_item* bar_item);
 uint32_t bar_item_calculate_bounds(struct bar_item* bar_item, uint32_t bar_height, uint32_t x, uint32_t y);
 void* draw_item_proc(void* context);

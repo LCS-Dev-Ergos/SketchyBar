@@ -5,6 +5,7 @@
 struct reused_window {
   struct reused_window* next;
   uint32_t id;
+  bool shadow;
   CGContextRef context;
   struct surface* surface;
 };
@@ -22,10 +23,15 @@ bool windows_reuse_active(void) {
 }
 
 bool windows_reuse_take(struct window* window) {
-  if (!g_reusing_windows || !g_reused_windows) return false;
+  if (!g_reusing_windows) return false;
 
-  struct reused_window* reused = g_reused_windows;
-  g_reused_windows = reused->next;
+  // A disabled shadow stays with the window, so only an equal one fits.
+  struct reused_window** link = &g_reused_windows;
+  while (*link && (*link)->shadow != window->shadow) link = &(*link)->next;
+  struct reused_window* reused = *link;
+  if (!reused) return false;
+
+  *link = reused->next;
   window->id = reused->id;
   window->context = reused->context;
   window->surface = reused->surface;
@@ -43,6 +49,7 @@ bool windows_reuse_store(struct window* window) {
   *reused = (struct reused_window) {
     .next = g_reused_windows,
     .id = window->id,
+    .shadow = window->shadow,
     .context = window->context,
     .surface = window->surface,
   };

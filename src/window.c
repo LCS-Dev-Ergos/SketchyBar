@@ -26,13 +26,14 @@ void window_init(struct window* window) {
   window->origin = CGPointZero;
   window->needs_move = false;
   window->needs_resize = false;
+  window->shadow = true;
   window->order_mode = W_ABOVE;
   window->refc = 1;
   window->deferred_update = NULL;
 }
 
 static CFTypeRef window_create_region(struct window* window, CGRect frame) {
-  CFTypeRef frame_region;
+  CFTypeRef frame_region = NULL;
   CGSNewRegionWithRect(&frame, &frame_region);
   return frame_region;
 }
@@ -89,7 +90,7 @@ void window_open(struct window* window, CGRect frame) {
                                           &id,
                                           NULL                    );
     CFRelease(empty_region);
-    CFRelease(frame_region);
+    if (frame_region) CFRelease(frame_region);
     window->id = id;
   }
 
@@ -143,6 +144,18 @@ void window_open(struct window* window, CGRect frame) {
   }
 }
 
+// WindowServer may refuse a window or its surface, as during a wake. Asks again
+// for a window with the current frame. The caller applies the properties of the
+// window, as after window_open.
+bool window_reopen(struct window* window) {
+  CGRect frame = { window->origin, window->frame.size };
+  bool shadow = window->shadow;
+  window_close(window);
+  window->shadow = shadow;
+  window_open(window, frame);
+  return window->surface;
+}
+
 void window_clear(struct window* window) {
   if (window->deferred_update) {
     window->deferred_update->window = NULL;
@@ -158,6 +171,7 @@ void window_clear(struct window* window) {
   window->frame = CGRectNull;
   window->needs_move = false;
   window->needs_resize = false;
+  window->shadow = true;
   window->refc = 1;
 }
 
@@ -261,6 +275,7 @@ static void window_schedule_update(struct window* window, bool post_decode) {
 }
 
 bool window_apply_frame(struct window* window, bool forced) {
+  if (!window->surface) return false;
   if (window->needs_resize || forced) {
     windows_freeze();
     CFTypeRef frame_region = window_create_region(window, window->frame);
@@ -298,7 +313,7 @@ bool window_apply_frame(struct window* window, bool forced) {
     }
 
     surface_resize(window->surface, window);
-    CFRelease(frame_region);
+    if (frame_region) CFRelease(frame_region);
 
     window->needs_move = false;
     window->needs_resize = false;
@@ -380,6 +395,7 @@ void window_set_blur_radius(struct window* window, uint32_t blur_radius) {
 }
 
 void window_disable_shadow(struct window* window) {
+  window->shadow = false;
   CFIndex shadow_density = 0;
   CFNumberRef shadow_density_cf = CFNumberCreate(kCFAllocatorDefault,
                                                  kCFNumberCFIndexType,

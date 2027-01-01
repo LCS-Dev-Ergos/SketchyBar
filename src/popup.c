@@ -235,6 +235,7 @@ static void popup_create_window(struct popup* popup) {
 
   if (popup == &g_bar_manager.default_item.popup) return;
 
+  popup->window.shadow = false;
   window_open(&popup->window,(CGRect){{popup->anchor.x, popup->anchor.y},
                                       {popup->background.bounds.size.width,
                                        popup->background.bounds.size.height}});
@@ -328,10 +329,18 @@ void popup_draw(struct popup* popup) {
   if (!popup->drawing || popup->adid < 1 || popup->num_items == 0) return;
 
   windows_freeze();
-  if (!popup->window.id) popup_create_window(popup);
+  bool opened = !popup->window.surface;
+  if (opened) {
+    window_close(&popup->window);
+    popup_create_window(popup);
+    if (!popup->window.surface) return;
+  }
 
-  if (!window_apply_frame(&popup->window, false) && !popup->host->needs_update)
+  if (!window_apply_frame(&popup->window, false)
+      && !opened
+      && !popup->host->needs_update             ) {
     return;
+  }
 
   CGContextClearRect(popup->window.surface->context, popup->background.bounds);
 

@@ -21,7 +21,8 @@ struct surface* surface_create(struct window* window) {
   surface->wid = window->id;
   surface->layer = layer_create(g_connection, window->frame);
 
-  if (SLSAddSurface(g_connection, window->id, &surface->id) != kCGErrorSuccess
+  if (!surface->layer
+      || SLSAddSurface(g_connection, window->id, &surface->id) != kCGErrorSuccess
       || surface->id == 0) {
     surface_destroy(surface);
     return NULL;
@@ -49,6 +50,7 @@ struct surface* surface_create(struct window* window) {
 }
 
 void surface_resize(struct surface* surface, struct window* window) {
+  if (!surface) return;
   if (surface->context) CGContextRelease(surface->context);
   surface->context = context_create(window->frame.size, 2.0f);
 
@@ -65,7 +67,7 @@ void surface_resize(struct surface* surface, struct window* window) {
 }
 
 void surface_flush(struct surface* surface) {
-  if (!surface->context) return;
+  if (!surface || !surface->context) return;
   CGImageRef content = CGBitmapContextCreateImage(surface->context);
   if (!content) return;
 

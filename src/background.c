@@ -153,7 +153,7 @@ bool background_clips_bar(struct background* background) {
 }
 
 void background_clip_bar(struct background* background, int offset, struct bar* bar) {
-  if (!background_clips_bar(background)) return;
+  if (!background_clips_bar(background) || !bar->window.surface) return;
 
   struct background* clip = background_get_clip(background, bar->adid);
   background_update_clip(background, clip);

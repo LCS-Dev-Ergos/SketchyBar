@@ -13,7 +13,8 @@ int64_t g_disable_capture;
 CFTypeRef g_transaction;
 CGError (* SBSLSTransactionAddPostDecodeAction)(CFTypeRef, void (^)());
 
-struct surface* surface_create(struct window* window) { return NULL; }
+static struct surface* g_surface;
+struct surface* surface_create(struct window* window) { return g_surface; }
 void surface_destroy(struct surface* surface) { }
 void surface_resize(struct surface* surface, struct window* window) { }
 void surface_flush(struct surface* surface) { }
@@ -88,6 +89,20 @@ int main(void) {
   windows_reuse_end();
   deliver_action(4);
   run_main_queue();
+
+  // A window without a surface keeps its frame until it can be opened again.
+  struct surface surface = { 0 };
+  heap_window = window_create();
+  window_open(heap_window, (CGRect){{10, 20}, {30, 40}});
+  assert(!window_apply_frame(heap_window, true));
+  window_set_frame(heap_window, (CGRect){{11, 21}, {31, 41}});
+  assert(!window_reopen(heap_window));
+  g_surface = &surface;
+  assert(window_reopen(heap_window));
+  assert(heap_window->surface == &surface);
+  assert(heap_window->origin.x == 11 && heap_window->frame.size.width == 31);
+  assert(heap_window->refc == 1);
+  window_destroy(heap_window);
 
   puts("window deferred update: passed");
   return 0;

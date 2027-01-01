@@ -17,6 +17,7 @@ struct window {
   int order_mode;
   bool needs_move;
   bool needs_resize;
+  bool shadow;
 
   uint32_t id;
   int32_t refc;
@@ -33,6 +34,7 @@ void window_destroy(struct window* window);
 
 void window_init(struct window* window);
 void window_open(struct window* window, CGRect frame);
+bool window_reopen(struct window* window);
 void window_close(struct window* window);
 void window_clear(struct window* window);
 void window_flush(struct window* window);

@@ -67,6 +67,8 @@ scripts the tests run write only to a temporary directory.
   SkyLight query fails, as it may during a wake. They cover property
   animations, out-of-range numbers and indices, WindowServer failures, item
   memory, brackets and removal during animations.
+- `refused_window_tests` draws a bar, an item and a popup while a stub refuses
+  every window. Drawing must skip them and ask for them again.
 - `mask_bounds_tests` exercises display and space associations at indices 31
   and 32 through the bar and bar manager; UBSan catches signed and
   out-of-range shifts before the guarded-mask fix.

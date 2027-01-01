@@ -22,7 +22,10 @@ struct layer* layer_create(uint32_t cid, CGRect bounds) {
   calayer.masksToBounds = NO;
 
   CAContext* context = [[CAContext contextWithCGSConnection:cid options:nil] retain];
-  if (!context) return NULL;
+  if (!context) {
+    [calayer release];
+    return NULL;
+  }
   context.layer = calayer;
 
   struct layer* layer = malloc(sizeof(struct layer));

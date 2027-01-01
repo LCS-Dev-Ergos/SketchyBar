@@ -145,13 +145,25 @@ static void bar_check_for_clip_updates(struct bar* bar) {
   }
 }
 
+static void bar_prepare_window(struct bar* bar) {
+  window_assign_mouse_tracking_area(&bar->window, bar->window.frame);
+  window_set_blur_radius(&bar->window, g_bar_manager.blur_radius);
+  if (!g_bar_manager.shadow) window_disable_shadow(&bar->window);
+}
+
 void bar_draw(struct bar* bar, bool forced) {
   if (bar->sid < 1 || bar->adid < 1) return;
+
+  if (!bar->window.surface && window_reopen(&bar->window)) {
+    bar_prepare_window(bar);
+    g_bar_manager.needs_ordering = true;
+    g_bar_manager.bar_needs_update = true;
+  }
 
   if (g_bar_manager.might_need_clipping)
     bar_check_for_clip_updates(bar);
 
-  if (g_bar_manager.bar_needs_update) {
+  if (g_bar_manager.bar_needs_update && bar->window.surface) {
     struct background background = g_bar_manager.background;
     background.bounds = bar->window.frame;
     background.bounds.origin.y -= background.y_offset;
@@ -185,7 +197,10 @@ void bar_draw(struct bar* bar, bool forced) {
                         bar                                     );
     }
 
-    bool resized = window_apply_frame(window, forced);
+    bool reopened = !window->surface && bar_item_reopen_window(bar_item, window);
+    if (!window->surface) continue;
+
+    bool resized = window_apply_frame(window, forced || reopened);
     if (!resized && !bar_item->needs_update) continue;
 
     if (bar_item->update_mask & UPDATE_MOUSE_ENTERED
@@ -199,7 +214,7 @@ void bar_draw(struct bar* bar, bool forced) {
     if (!resized) window_flush(window);
   }
 
-  if (g_bar_manager.bar_needs_update) {
+  if (g_bar_manager.bar_needs_update && bar->window.surface) {
     CGContextFlush(bar->window.surface->context);
     window_flush(&bar->window);
   }
@@ -525,10 +540,9 @@ void bar_set_hidden(struct bar* bar, bool hidden) {
 
 static void bar_create_window(struct bar* bar) {
   window_init(&bar->window);
+  bar->window.shadow = g_bar_manager.shadow;
   window_open(&bar->window, bar_get_frame(bar));
-  window_assign_mouse_tracking_area(&bar->window, bar->window.frame);
-  window_set_blur_radius(&bar->window, g_bar_manager.blur_radius);
-  if (!g_bar_manager.shadow) window_disable_shadow(&bar->window);
+  bar_prepare_window(bar);
 }
 
 void bar_change_space(struct bar* bar, uint64_t dsid) {

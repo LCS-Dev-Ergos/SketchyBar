@@ -162,6 +162,7 @@ sketchybar_message_test(animator_lifetime_tests tests/message/animator_lifetime.
 sketchybar_message_test(message_bracket_tests tests/message/brackets.c)
 sketchybar_message_test(message_input_tests tests/message/inputs.c)
 sketchybar_message_test(message_windowserver_tests tests/message/windowserver.c)
+sketchybar_message_test(refused_window_tests tests/message/refused_window.c)
 sketchybar_message_test(message_memory_tests tests/message/memory.c)
 sketchybar_message_test(port_lifetime_tests tests/message/port_lifetime.c)
 sketchybar_message_test(message_removal_tests tests/message/removal.c)

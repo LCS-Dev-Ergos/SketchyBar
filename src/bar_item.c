@@ -553,6 +553,22 @@ uint32_t bar_item_get_height(struct bar_item* bar_item) {
   return max(item_height, background_height);
 }
 
+static void bar_item_prepare_window(struct bar_item* bar_item, struct window* window) {
+  if (!bar_item->shadow) window_disable_shadow(window);
+  window_set_blur_radius(window, bar_item->blur_radius);
+
+  if (bar_item->parent)
+    bar_item->parent->popup.needs_ordering = true;
+  else
+    g_bar_manager.needs_ordering = true;
+}
+
+bool bar_item_reopen_window(struct bar_item* bar_item, struct window* window) {
+  if (!window_reopen(window)) return false;
+  bar_item_prepare_window(bar_item, window);
+  return true;
+}
+
 struct window* bar_item_get_window(struct bar_item* bar_item, uint32_t adid) {
   if (adid < 1 || !bar_item) return NULL;
   if (bar_item->num_windows < adid) {
@@ -567,15 +583,9 @@ struct window* bar_item_get_window(struct bar_item* bar_item, uint32_t adid) {
 
   if (!bar_item->windows[adid - 1]) {
     struct window* window = window_create();
+    window->shadow = bar_item->shadow;
     window_open(window, (CGRect){{g_nirvana.x, g_nirvana.y}, {1, 1}});
-    if (!bar_item->shadow) window_disable_shadow(window);
-    window_set_blur_radius(window, bar_item->blur_radius);
-    
-    if (bar_item->parent)
-      bar_item->parent->popup.needs_ordering = true;
-    else
-      g_bar_manager.needs_ordering = true;
-
+    bar_item_prepare_window(bar_item, window);
     bar_item->windows[adid - 1] = window;
   }
 
