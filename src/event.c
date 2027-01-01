@@ -421,6 +421,8 @@ void event_execute(struct event* event) {
 void event_post(struct event* event) {
   if (event->type == EVENT_TYPE_UNKNOWN) return;
 
+  // Waits, because the context may live on the stack of the caller. A provider
+  // that is called on a foreign thread hands over its data with dispatch_async.
   if (pthread_main_np() == 0) {
     dispatch_sync(dispatch_get_main_queue(), ^{ event_execute(event); });
   } else event_execute(event); 

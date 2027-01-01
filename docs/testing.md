@@ -84,6 +84,9 @@ scripts the tests run write only to a temporary directory.
   bar or WindowServer connection, waits for one update, then verifies that a
   later event and a forced update still run. It fails before the 16 ms burst
   coalescer.
+- `volume_listener_tests` calls the CoreAudio listeners on a foreign thread
+  while the main thread waits for them. They must hand over the volume without
+  waiting; the earlier listeners hang the test.
 - `app_window_registration_tests` simulates a full scan of 11 Desktops and
   checks that the window notification list is registered once afterward;
   a scan with no displays does not register, and a single-space update still

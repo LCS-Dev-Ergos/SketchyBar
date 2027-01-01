@@ -23,6 +23,7 @@ static pascal OSStatus mouse_handler(EventHandlerCallRef next, EventRef e, void 
   enum event_type event_type = carbon_event_translation[GetEventKind(e)];
 
   CGEventRef cg_event = CopyEventCGEvent(e);
+  if (!cg_event) return CallNextEventHandler(next, e);
   struct event event = { (void *) cg_event, event_type };
   event_post(&event);
   CFRelease(cg_event);

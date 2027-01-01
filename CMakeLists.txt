@@ -144,6 +144,11 @@ sketchybar_test(reload_gate_tests tests/reload/gate.c ${SRC}/hotload.c)
 target_link_options(reload_gate_tests PRIVATE -F${PRIVATE_FRAMEWORKS})
 target_link_libraries(reload_gate_tests PRIVATE ${SKETCHYBAR_FRAMEWORKS})
 
+# The CoreAudio listeners run on a foreign thread against stubs.
+sketchybar_test(volume_listener_tests tests/volume/listener.c)
+target_link_libraries(volume_listener_tests PRIVATE "-framework CoreFoundation" "-framework CoreAudio")
+set_tests_properties(volume_listener_tests PROPERTIES TIMEOUT 20)
+
 # Count WindowServer registrations across a complete Desktop-window scan.
 sketchybar_test(app_window_registration_tests tests/app_windows/registration.c)
 target_link_options(app_window_registration_tests PRIVATE -F${PRIVATE_FRAMEWORKS})
