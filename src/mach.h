@@ -29,8 +29,11 @@ struct mach_server {
   mach_port_t bs_port;
 
   mach_handler* handler;
+  void (*drained)(void);
 };
 
-bool mach_server_begin(struct mach_server* mach_server, mach_handler handler);
+// Calls the handler for each message and drained, which may be NULL, once no
+// further message waits.
+bool mach_server_begin(struct mach_server* mach_server, mach_handler handler, void (*drained)(void));
 char* mach_send_message(mach_port_t port, char* message, uint32_t len, bool await_response);
 mach_port_t mach_get_bs_port(char* bs_name);

@@ -12,3 +12,6 @@ void harness_begin(void);
 // Handles one command, given as its NULL-terminated arguments, as the daemon
 // handles a client message, and returns the response, which the caller frees.
 char* harness_send(const char* argument, ...);
+
+// Set while further messages wait, which keeps the refresh pending.
+extern bool harness_queued;

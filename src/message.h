@@ -16,3 +16,4 @@
 
 MACH_HANDLER(mach_message_handler);
 void handle_message_mach(struct mach_buffer* buffer);
+void mach_messages_drained(void);

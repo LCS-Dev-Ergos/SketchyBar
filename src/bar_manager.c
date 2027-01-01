@@ -65,6 +65,7 @@ void bar_manager_init(struct bar_manager* bar_manager) {
   bar_manager->any_bar_hidden = false;
   bar_manager->needs_ordering = false;
   bar_manager->bar_needs_update = false;
+  bar_manager->refresh_pending = false;
   bar_manager->bars = NULL;
   bar_manager->bar_count = 0;
   bar_manager->bar_items = NULL;
@@ -512,6 +513,7 @@ void bar_manager_reset_bar_association(struct bar_manager* bar_manager) {
 
 void bar_manager_refresh(struct bar_manager* bar_manager, bool forced) {
   if (bar_manager->frozen) return;
+  bar_manager->refresh_pending = false;
   if (forced) {
     bar_manager_reset_bar_association(bar_manager);
     for (int j = 0; j < bar_manager->bar_item_count; j++) {
@@ -533,6 +535,12 @@ void bar_manager_refresh(struct bar_manager* bar_manager, bool forced) {
   }
 
   bar_manager_clear_needs_update(bar_manager);
+}
+
+// Draws what the messages handled so far changed. Several messages that arrive
+// together share one refresh.
+void bar_manager_refresh_pending(struct bar_manager* bar_manager) {
+  if (bar_manager->refresh_pending) bar_manager_refresh(bar_manager, false);
 }
 
 void bar_manager_resize(struct bar_manager* bar_manager) {

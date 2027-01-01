@@ -52,7 +52,8 @@ scripts the tests run write only to a temporary directory.
   descriptorless messages to the receive callback of `src/mach.c` on a private
   port. The native-provider and empty SbarLua transaction cases check that
   one trailing NUL gains an empty token before parsing. A message from another
-  user, simulated by a stub, must not reach the handler.
+  user, simulated by a stub, must not reach the handler. Messages that wait
+  together must be handled in order and in one turn.
 - `mach_send_tests` sends events and a client message to a full queue, which
   must time out and release the rights of the undelivered messages.
 - `script_tests` runs scripts through `src/script.c`: the environment, spaced

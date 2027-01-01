@@ -154,8 +154,7 @@ char* mach_send_message(mach_port_t port, char* message, uint32_t len, bool awai
   return NULL;
 }
 
-void mach_message_callback(CFMachPortRef port, void* message, CFIndex size, void* context) {
-  struct mach_server* mach_server = context;
+static void mach_server_handle(struct mach_server* mach_server, void* message, size_t size) {
   if (!mach_message_from_user(message, geteuid())
       || !mach_message_valid(message, size)      ) {
     mach_msg_destroy(message);
@@ -189,10 +188,42 @@ void mach_message_callback(CFMachPortRef port, void* message, CFIndex size, void
   mach_msg_destroy(message);
 }
 
+// Bounds the messages handled in one turn, so that a sender that never pauses
+// does not keep the bar from drawing and from other events.
+#define MACH_BATCH_SIZE 64
+
+void mach_message_callback(CFMachPortRef port, void* message, CFIndex size, void* context) {
+  struct mach_server* mach_server = context;
+  mach_server_handle(mach_server, message, size);
+
+  for (int i = 1; i < MACH_BATCH_SIZE; i++) {
+    struct {
+      struct mach_message message;
+      mach_msg_audit_trailer_t trailer;
+    } next;
+
+    // A larger message stays in the queue, where CFMachPort receives it.
+    if (mach_msg(&next.message.header,
+                 MACH_RCV_MSG | MACH_RCV_LARGE | MACH_RCV_TIMEOUT
+                 | MACH_RCV_TRAILER_TYPE(MACH_MSG_TRAILER_FORMAT_0)
+                 | MACH_RCV_TRAILER_ELEMENTS(MACH_RCV_TRAILER_AUDIT),
+                 0,
+                 sizeof(next),
+                 CFMachPortGetPort(port),
+                 0,
+                 MACH_PORT_NULL                                      )
+        != MACH_MSG_SUCCESS) break;
+
+    mach_server_handle(mach_server, &next, next.message.header.msgh_size);
+  }
+
+  if (mach_server->drained) mach_server->drained();
+}
+
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
 extern char g_name[256];
-bool mach_server_begin(struct mach_server* mach_server, mach_handler handler) {
+bool mach_server_begin(struct mach_server* mach_server, mach_handler handler, void (*drained)(void)) {
   mach_server->task = mach_task_self();
 
   if (mach_port_allocate(mach_server->task,
@@ -235,6 +266,7 @@ bool mach_server_begin(struct mach_server* mach_server, mach_handler handler) {
   }
 
   mach_server->handler = handler;
+  mach_server->drained = drained;
   mach_server->is_running = true;
 
   CFMachPortContext context = { .info = mach_server };

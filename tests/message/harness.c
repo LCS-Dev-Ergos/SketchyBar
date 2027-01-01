@@ -17,6 +17,8 @@ bool g_brightness_events;
 int64_t g_disable_capture = 0;
 pid_t g_pid = 0;
 
+bool harness_queued;
+
 void harness_begin(void) {
   signal(SIGCHLD, SIG_IGN);
   signal(SIGPIPE, SIG_IGN);
@@ -55,6 +57,7 @@ char* harness_send(const char* argument, ...) {
   buffer.message.descriptor.address = message;
   buffer.message.descriptor.size = length;
   handle_message_mach(&buffer);
+  if (!harness_queued) bar_manager_refresh_pending(&g_bar_manager);
   free(message);
 
   struct mach_buffer reply = { 0 };

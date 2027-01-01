@@ -93,6 +93,10 @@ static void event_mach_message(void* context) {
   handle_message_mach(context);
 }
 
+static void event_mach_drained(void* context) {
+  bar_manager_refresh_pending(&g_bar_manager);
+}
+
 static void event_mouse_up(void* context) {
   CGPoint point = CGEventGetLocation(context);
   uint32_t wid = get_wid_from_cg_event(context);
@@ -422,6 +426,7 @@ static const struct {
   [SHELL_REFRESH]              = { event_shell_refresh, PAYLOAD_VALUE },
   [ANIMATOR_REFRESH]           = { event_animator_refresh, PAYLOAD_VALUE },
   [MACH_MESSAGE]               = { event_mach_message, PAYLOAD_BORROWED },
+  [MACH_DRAINED]               = { event_mach_drained, PAYLOAD_VALUE },
   [HOTLOAD]                    = { event_hotload, PAYLOAD_VALUE },
   [SPACE_WINDOWS_CHANGED]      = { event_space_windows_changed, PAYLOAD_STRING },
 };

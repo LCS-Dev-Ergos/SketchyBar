@@ -82,6 +82,18 @@ int main(void) {
   SEND("--remove", "desk");
   SEND("--remove", "desk.copy");
 
+  // Messages that wait together share one refresh, but a query comes after it.
+  harness_queued = true;
+  SEND("--set", "a", "label=1");
+  SEND("--set", "a", "label=2");
+  assert(g_bar_manager.refresh_pending && g_bar_manager.bar_items[2]->needs_update);
+  g_bar_manager.bar_needs_update = true;
+  SEND("--query", "bar");
+  assert(!g_bar_manager.bar_needs_update);
+  harness_queued = false;
+  bar_manager_refresh_pending(&g_bar_manager);
+  assert(!g_bar_manager.refresh_pending);
+
   // Bars on displays 1 and 3: the second one is that of display 3, and display
   // 2 has none.
   struct bar first = { .adid = 1, .hidden = true };

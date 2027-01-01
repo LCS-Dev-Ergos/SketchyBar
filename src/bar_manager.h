@@ -28,6 +28,7 @@ struct bar_manager {
   bool might_need_clipping;
   bool bar_needs_update;
   bool bar_needs_resize;
+  bool refresh_pending;
   bool show_in_fullscreen;
 
   uint32_t displays;
@@ -109,6 +110,7 @@ void bar_manager_display_moved(struct bar_manager* bar_manager, uint32_t did);
 void bar_manager_display_removed(struct bar_manager* bar_manager, uint32_t did);
 void bar_manager_display_added(struct bar_manager* bar_manager, uint32_t did);
 void bar_manager_refresh(struct bar_manager* bar_manager, bool forced);
+void bar_manager_refresh_pending(struct bar_manager* bar_manager);
 void bar_manager_resize(struct bar_manager* bar_manager);
 
 void bar_manager_poll_active_display(struct bar_manager* bar_manager);

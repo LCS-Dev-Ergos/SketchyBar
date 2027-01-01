@@ -629,6 +629,15 @@ void handle_message_mach(struct mach_buffer* buffer) {
   bool bar_needs_refresh = false;
 
   while (command.text && command.length > 0) {
+    // These read the layout, which earlier messages may have changed.
+    if (g_bar_manager.refresh_pending
+        && (token_equals(command, DOMAIN_QUERY)
+            || token_equals(command, DOMAIN_ANIMATE))) {
+      bar_manager_unfreeze(&g_bar_manager);
+      bar_manager_refresh_pending(&g_bar_manager);
+      bar_manager_freeze(&g_bar_manager);
+    }
+
     if (token_equals(command, DOMAIN_SET)) {
       struct token name = get_token(&message);
       uint32_t count = 0;
@@ -785,7 +794,7 @@ void handle_message_mach(struct mach_buffer* buffer) {
 
   animator_lock(&g_bar_manager.animator);
   bar_manager_unfreeze(&g_bar_manager);
-  bar_manager_refresh(&g_bar_manager, false);
+  g_bar_manager.refresh_pending = true;
 
   fclose(rsp);
 
@@ -798,5 +807,10 @@ void handle_message_mach(struct mach_buffer* buffer) {
 
 MACH_HANDLER(mach_message_handler) {
   struct event event = { message, MACH_MESSAGE };
+  event_post(&event);
+}
+
+void mach_messages_drained(void) {
+  struct event event = { NULL, MACH_DRAINED };
   event_post(&event);
 }

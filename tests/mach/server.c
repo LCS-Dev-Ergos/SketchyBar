@@ -18,6 +18,8 @@ static uid_t g_user;
 uid_t geteuid(void) { return g_user; }
 
 static int handled;
+static int drained;
+static void count_drained(void) { drained++; }
 static char command[64];
 static bool has_empty_token;
 static size_t received_size;
@@ -82,7 +84,7 @@ int main(void) {
   assert(mach_port_allocate(task, MACH_PORT_RIGHT_RECEIVE, &port) == KERN_SUCCESS);
   assert(mach_port_insert_right(task, port, port, MACH_MSG_TYPE_MAKE_SEND) == KERN_SUCCESS);
 
-  struct mach_server server = { .handler = record };
+  struct mach_server server = { .handler = record, .drained = count_drained };
   CFMachPortContext context = { 0, &server };
   CFMachPortRef cf_port = CFMachPortCreateWithPort(NULL, port, mach_message_callback, &context, NULL);
   CFRunLoopSourceRef source = CFMachPortCreateRunLoopSource(NULL, cf_port, 0);
@@ -134,6 +136,17 @@ int main(void) {
   run_until_handled(4);
   assert(handled == 4 && command[0] == '\0');
   assert(received_size == 2 && has_empty_token);
+
+  // Messages that wait together are handled in order, in one turn.
+  int turns = drained;
+  mach_send_message(port, query, sizeof(query) - 1, false);
+  send_raw(port, 0, 1, MACH_MSG_OOL_DESCRIPTOR, (const char*)16, 64);
+  mach_send_message(port, query, sizeof(query) - 1, false);
+  mach_send_message(port, set, sizeof(set) - 1, false);
+  run_until_handled(7);
+  assert(handled == 7 && strcmp(command, "--set") == 0);
+  assert(drained == turns + 1);
+  handled = 4;
 
   // A process of another user is not obeyed, and one of this user still is.
   g_user = getuid() + 1;
