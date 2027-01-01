@@ -117,6 +117,8 @@ void bar_manager_init(struct bar_manager* bar_manager) {
                                             clock_handler,
                                             NULL                      );
 
+  // Lets the system join these wake-ups with others.
+  CFRunLoopTimerSetTolerance(bar_manager->clock, 0.1);
   CFRunLoopAddTimer(CFRunLoopGetMain(),
                     bar_manager->clock,
                     kCFRunLoopCommonModes);
@@ -321,17 +323,20 @@ bool bar_manager_set_show_in_fullscreen(struct bar_manager* bar_manager, bool sh
     return true;
 }
 
+struct bar* bar_manager_get_bar_by_adid(struct bar_manager* bar_manager, uint32_t adid) {
+  for (int i = 0; i < bar_manager->bar_count; i++) {
+    if (bar_manager->bars[i]->adid == adid) return bar_manager->bars[i];
+  }
+  return NULL;
+}
+
+// Hides or shows the bar of one display, or every bar for a display of 0.
 bool bar_manager_set_hidden(struct bar_manager *bar_manager, uint32_t adid, bool hidden) {
   bar_manager->any_bar_hidden = false;
-  if (adid > 0) {
-    bar_set_hidden(bar_manager->bars[adid - 1], hidden);
-    bar_manager->any_bar_hidden |= hidden;
-  }
-  else {
-    for (int i = 0; i < bar_manager->bar_count; i++) {
-      bar_set_hidden(bar_manager->bars[i], hidden);
-      bar_manager->any_bar_hidden |= hidden;
-    }
+  for (int i = 0; i < bar_manager->bar_count; i++) {
+    struct bar* bar = bar_manager->bars[i];
+    if (adid == 0 || bar->adid == adid) bar_set_hidden(bar, hidden);
+    bar_manager->any_bar_hidden |= bar->hidden;
   }
 
   if (hidden) {
@@ -369,6 +374,7 @@ bool bar_manager_set_native_menu_switch(struct bar_manager* bar_manager, bool en
       NULL, CFAbsoluteTimeGetCurrent() + 0.04, 0.04, 0, 0,
       native_menu_switch_handler, &context);
     if (!bar_manager->native_menu_clock) return false;
+    CFRunLoopTimerSetTolerance(bar_manager->native_menu_clock, 0.01);
     CFRunLoopAddTimer(CFRunLoopGetMain(), bar_manager->native_menu_clock,
                       kCFRunLoopCommonModes);
   } else {

@@ -852,7 +852,7 @@ void bar_item_inherit_from_item(struct bar_item* bar_item, struct bar_item* ance
     env_vars_set(&bar_item->signal_args.env_vars,
                  string_copy("SID"),
                  string_copy(env_vars_get_value_for_key(&ancestor->signal_args.env_vars,
-                                                        "DID")                          ));
+                                                        "SID")                          ));
     env_vars_set(&bar_item->signal_args.env_vars,
                  string_copy("DID"),
                  string_copy(env_vars_get_value_for_key(&ancestor->signal_args.env_vars,

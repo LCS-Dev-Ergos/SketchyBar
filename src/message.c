@@ -375,11 +375,12 @@ static bool handle_domain_bar(FILE *rsp, struct token domain, char *message) {
     uint32_t adid = 0;
     if (token_equals(state, "current")) {
       adid = display_active_display_adid();
+      struct bar* bar = bar_manager_get_bar_by_adid(&g_bar_manager, adid);
 
-      if (adid > 0 && adid <= g_bar_manager.bar_count)
+      if (bar)
         needs_refresh = bar_manager_set_hidden(&g_bar_manager,
                                                adid,
-                                               !g_bar_manager.bars[adid - 1]->hidden);
+                                               !bar->hidden   );
       else
         printf("No bar on display %u \n", adid);
     } else needs_refresh = bar_manager_set_hidden(&g_bar_manager,

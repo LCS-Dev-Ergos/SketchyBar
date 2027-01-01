@@ -2,8 +2,9 @@
 // left an unset slot in the item list, an image path starting with ~ was read
 // after it was freed, and a clone shared the graph samples and alias names of
 // its parent, which removing both freed twice. An item that left a popup, or a
-// clone of one inside it, kept a pointer to the host after its removal. ASan
-// reports all but the first.
+// clone of one inside it, kept a pointer to the host after its removal. Hiding
+// one bar took its display for its place in the list of bars. ASan reports all
+// but the first. A clone of a space also reported the display as its space.
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -71,6 +72,33 @@ int main(void) {
   SEND("--remove", "alias.copy");
 
   assert(g_bar_manager.bar_item_count == 3);
+
+  // A clone of a space reports the space of its parent.
+  SEND("--add", "space", "desk", "left");
+  SEND("--set", "desk", "associated_space=3");
+  SEND("--clone", "desk.copy", "desk");
+  char* sid = env_vars_get_value_for_key(&item("desk.copy")->signal_args.env_vars, "SID");
+  assert(sid && strcmp(sid, "3") == 0);
+  SEND("--remove", "desk");
+  SEND("--remove", "desk.copy");
+
+  // Bars on displays 1 and 3: the second one is that of display 3, and display
+  // 2 has none.
+  struct bar first = { .adid = 1, .hidden = true };
+  struct bar second = { .adid = 3, .hidden = false };
+  struct bar** bars = malloc(2 * sizeof(struct bar*));
+  bars[0] = &first;
+  bars[1] = &second;
+  g_bar_manager.bars = bars;
+  g_bar_manager.bar_count = 2;
+  assert(bar_manager_get_bar_by_adid(&g_bar_manager, 3) == &second);
+  assert(!bar_manager_get_bar_by_adid(&g_bar_manager, 2));
+  bar_manager_set_hidden(&g_bar_manager, 3, false);
+  assert(g_bar_manager.any_bar_hidden);
+  g_bar_manager.any_bar_hidden = false;
+  g_bar_manager.bars = NULL;
+  g_bar_manager.bar_count = 0;
+  free(bars);
 
   // Neither an item that left the popup nor a clone refers to the host.
   SEND("--add", "item", "host", "left");
