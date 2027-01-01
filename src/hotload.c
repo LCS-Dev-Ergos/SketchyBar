@@ -125,6 +125,7 @@ static void reload_now(void) {
   bar_manager_init(&g_bar_manager);
   bar_manager_begin(&g_bar_manager);
   exec_config_file();
+  begin_receiving_config_change_events();
 }
 
 void hotload_request(void) {
@@ -164,8 +165,21 @@ static void handler(ConstFSEventStreamRef stream, void* context, size_t count, v
   }
 }
 
+// Watches the directory of the configuration, again after a reload that moved
+// it.
 int begin_receiving_config_change_events() {
+  static FSEventStreamRef stream = NULL;
+  static char watched[sizeof(g_config_file)];
+
   char* file = dirname(g_config_file);
+  if (stream && strcmp(file, watched) == 0) return 0;
+  if (stream) {
+    FSEventStreamStop(stream);
+    FSEventStreamInvalidate(stream);
+    FSEventStreamRelease(stream);
+  }
+  snprintf(watched, sizeof(watched), "%s", file);
+
   CFStringRef file_ref = CFStringCreateWithCString(
                              kCFAllocatorDefault, file, kCFStringEncodingUTF8);
 
@@ -174,22 +188,20 @@ int begin_receiving_config_change_events() {
                                    1,
                                    &kCFTypeArrayCallBacks);
 
-  FSEventStreamRef stream = FSEventStreamCreate(
-                                         kCFAllocatorDefault,
-                                         handler,
-                                         NULL,
-                                         paths,
-                                         kFSEventStreamEventIdSinceNow,
-                                         0.5,
-                                         kFSEventStreamCreateFlagNoDefer
-                                         | kFSEventStreamCreateFlagFileEvents);
+  stream = FSEventStreamCreate(kCFAllocatorDefault,
+                               handler,
+                               NULL,
+                               paths,
+                               kFSEventStreamEventIdSinceNow,
+                               0.5,
+                               kFSEventStreamCreateFlagNoDefer
+                               | kFSEventStreamCreateFlagFileEvents);
 
   CFRelease(file_ref);
   CFRelease(paths);
 
-  FSEventStreamScheduleWithRunLoop(stream, CFRunLoopGetCurrent(),
-                                           kCFRunLoopDefaultMode);
-
+  if (!stream) return 0;
+  FSEventStreamSetDispatchQueue(stream, dispatch_get_main_queue());
   FSEventStreamStart(stream);
   return 0;
 }
