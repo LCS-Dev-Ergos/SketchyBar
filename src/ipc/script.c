@@ -1,4 +1,5 @@
 #include "ipc/script.h"
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -28,7 +29,7 @@ static bool environment_overrides(struct env_vars* env_vars, const char* entry) 
 
 // The daemon's environment with the variables of the event in place of those
 // of the same name. It is built before vfork, so that the daemon's own
-// environment never changes and the child only sets its alarm and execs.
+// environment never changes and the child only sets its signals and execs.
 static char** environment_create(struct env_vars* env_vars) {
   size_t count = 0;
   while (environ[count]) count++;
@@ -40,7 +41,7 @@ static char** environment_create(struct env_vars* env_vars) {
   size_t index = 0;
   for (char** entry = environ; *entry; entry++) {
     if (environment_overrides(env_vars, *entry)) continue;
-    environment[index++] = strdup(*entry);
+    if ((environment[index] = strdup(*entry))) index++;
   }
 
   for (uint32_t i = 0; env_vars && i < env_vars->count; i++) {
@@ -50,7 +51,7 @@ static char** environment_create(struct env_vars* env_vars) {
 
     char* value = env_vars->vars[i]->value ? env_vars->vars[i]->value : "";
     size_t size = strlen(key) + strlen(value) + 2;
-    environment[index] = malloc(size);
+    if (!(environment[index] = malloc(size))) continue;
     snprintf(environment[index++], size, "%s=%s", key, value);
   }
 
@@ -70,6 +71,9 @@ static pid_t spawn(char** arguments, char** environment) {
   if (pid == -1) return 0;
   if (pid != 0) return pid;
 
+  // The daemon ignores these signals, and exec would pass that on.
+  signal(SIGCHLD, SIG_DFL);
+  signal(SIGPIPE, SIG_DFL);
   alarm(FORK_TIMEOUT);
   execve(arguments[0], arguments, environment);
   _exit(127);

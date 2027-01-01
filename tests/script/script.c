@@ -51,6 +51,7 @@ static void write_script(const char* name, const char* text) {
 int main(void) {
   // The daemon ignores SIGCHLD, so its scripts are reaped without waiting.
   signal(SIGCHLD, SIG_IGN);
+  signal(SIGPIPE, SIG_IGN);
   assert(mkdtemp(directory));
   setenv("RESULTS", directory, 1);
 
@@ -84,6 +85,16 @@ int main(void) {
   assert(fork_exec_file(path("config dir/plain")));
   seen = wait_for("plain");
   assert(seen && strcmp(seen, "ok") == 0);
+
+  // Scripts start with the default signals, not with those the daemon ignores.
+  assert(fork_exec("exec /usr/bin/perl -e 'open F, \">\", \"$ARGV[0].tmp\" or die;"
+                   " print F join \" \", map { $SIG{$_} || \"DEFAULT\" } qw(CHLD PIPE); close F;"
+                   " rename \"$ARGV[0].tmp\", $ARGV[0]' \"$RESULTS/signals\"",
+                   NULL));
+  seen = wait_for("signals");
+  assert(seen && strcmp(seen, "DEFAULT DEFAULT") == 0);
+  assert(signal(SIGCHLD, SIG_IGN) == SIG_IGN);
+  assert(signal(SIGPIPE, SIG_IGN) == SIG_IGN);
 
   // The alarm ends a script that outlives it, and only the script: this
   // process would end as well if the alarm were its own. A script that
