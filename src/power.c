@@ -3,7 +3,7 @@
 
 uint32_t g_power_source = 0;
 
-void power_handler(void* context) {
+static void power_handler(void* context) {
   CFTypeRef info = IOPSCopyPowerSourcesInfo();
   if (!info) return;
   CFStringRef type = IOPSGetProvidingPowerSourceType(info);
@@ -33,12 +33,12 @@ void power_handler(void* context) {
   CFRelease(info);
 }
 
-void forced_power_event() {
+void forced_power_event(void) {
   g_power_source = 0;
   power_handler(NULL);
 }
 
-void begin_receiving_power_events() {
+void begin_receiving_power_events(void) {
   CFRunLoopSourceRef source = IOPSNotificationCreateRunLoopSource(power_handler, NULL);
   CFRunLoopAddSource(CFRunLoopGetCurrent(), source, kCFRunLoopDefaultMode);
 }

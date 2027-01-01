@@ -1,4 +1,5 @@
 #include "bar.h"
+#include "workspace.h"
 #include "spaces.h"
 #include "bar_manager.h"
 #include "event.h"
@@ -8,7 +9,6 @@
 #include "bar_level.h"
 #include "mask.h"
 
-extern int workspace_display_notch_height(uint32_t did);
 
 bool bar_draws_item(struct bar* bar, struct bar_item* bar_item) {
     if (!bar_item->drawing || !bar->shown || bar->hidden) return false;
@@ -95,7 +95,7 @@ void bar_order_item_windows(struct bar* bar) {
 
   struct window* previous_window = NULL;
   struct window* first_window = NULL;
-  for (int i = 0; i < g_bar_manager.bar_item_count; i++) {
+  for (uint32_t i = 0; i < g_bar_manager.bar_item_count; i++) {
     struct bar_item* bar_item = g_bar_manager.bar_items[i];
     if (bar_item->position == POSITION_POPUP) continue;
 
@@ -121,7 +121,7 @@ void bar_order_item_windows(struct bar* bar) {
 
 static void bar_check_for_clip_updates(struct bar* bar) {
   if (!g_bar_manager.bar_needs_update) {
-    for (int i = 0; i < g_bar_manager.bar_item_count; i++) {
+    for (uint32_t i = 0; i < g_bar_manager.bar_item_count; i++) {
       struct bar_item* bar_item = g_bar_manager.bar_items[i];
       struct window* window = bar_item_get_window(bar_item, bar->adid);
 
@@ -174,7 +174,7 @@ void bar_draw(struct bar* bar, bool forced) {
     background_draw(&background, bar->window.surface->context);
   }
 
-  for (int i = 0; i < g_bar_manager.bar_item_count; i++) {
+  for (uint32_t i = 0; i < g_bar_manager.bar_item_count; i++) {
     struct bar_item* bar_item = g_bar_manager.bar_items[i];
     struct window* window = bar_item_get_window(bar_item, bar->adid);
 
@@ -248,7 +248,7 @@ static void bar_calculate_bounds_top_bottom(struct bar* bar) {
   int64_t* next_position = NULL;
   uint32_t y = bar->window.frame.size.height / 2;
 
-  for (int i = 0; i < g_bar_manager.bar_item_count; i++) {
+  for (uint32_t i = 0; i < g_bar_manager.bar_item_count; i++) {
     struct bar_item* bar_item = g_bar_manager.bar_items[i];
 
     if (!bar_draws_item(bar, bar_item)
@@ -322,7 +322,7 @@ static void bar_calculate_bounds_top_bottom(struct bar* bar) {
     }
   }
 
-  for (int i = 0; i < g_bar_manager.bar_item_count; i++) {
+  for (uint32_t i = 0; i < g_bar_manager.bar_item_count; i++) {
     struct bar_item* bar_item = g_bar_manager.bar_items[i];
 
     if (bar_item->type != BAR_COMPONENT_GROUP
@@ -367,7 +367,7 @@ static void bar_calculate_bounds_left_right(struct bar* bar) {
 
   int64_t* next_position = NULL;
 
-  for (int i = 0; i < g_bar_manager.bar_item_count; i++) {
+  for (uint32_t i = 0; i < g_bar_manager.bar_item_count; i++) {
     struct bar_item* bar_item = g_bar_manager.bar_items[i];
 
     if (!bar_draws_item(bar, bar_item)

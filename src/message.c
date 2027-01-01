@@ -36,7 +36,7 @@ static struct bar_item** get_bar_items_for_regex(struct token reg, FILE* rsp, ui
     return NULL;
   }
 
-  for (int i = 0; i < g_bar_manager.bar_item_count; i++) {
+  for (uint32_t i = 0; i < g_bar_manager.bar_item_count; i++) {
     struct bar_item* bar_item = g_bar_manager.bar_items[i];
 
     reti = regexec(&regex, bar_item->name, 0, NULL, 0);
@@ -284,7 +284,7 @@ static bool handle_add(struct request* request, FILE* rsp) {
         }
 
         if (bar_items && count > 0) {
-          for (int i = 0; i < count; i++) {
+          for (uint32_t i = 0; i < count; i++) {
             if (first) {
               if (bar_items[i]->position == POSITION_POPUP
                   && bar_items[i]->parent                  ) {
@@ -433,7 +433,7 @@ static bool bar_parse_property(FILE *rsp, char *message) {
     uint32_t count;
     char** list = token_split(display, ',', &count);
     if (list && count > 0) {
-      for (int i = 0; i < count; i++) {
+      for (uint32_t i = 0; i < count; i++) {
         if (strcmp(list[i], ARGUMENT_DISPLAY_ALL) == 0) {
           display_pattern = DISPLAY_ALL_PATTERN;
         } else if (strcmp(list[i], ARGUMENT_DISPLAY_MAIN) == 0) {
@@ -540,7 +540,7 @@ static bool handle_remove(struct request* request, FILE* rsp) {
   }
   if (!bar_items || count == 0) return true;
 
-  for (int i = 0; i < count; i++) {
+  for (uint32_t i = 0; i < count; i++) {
     bar_manager_remove_item(&g_bar_manager, bar_items[i]);
   }
 

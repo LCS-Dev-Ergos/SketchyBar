@@ -9,7 +9,7 @@ void custom_event_init(struct custom_event* custom_event, char* name, char* noti
   custom_event->notification = notification;
 }
 
-void custom_event_destroy(struct custom_event* custom_event) {
+static void custom_event_destroy(struct custom_event* custom_event) {
   if (custom_event->name) free(custom_event->name);
   if (custom_event->notification) free(custom_event->notification);
   free(custom_event);
@@ -61,7 +61,7 @@ bool custom_events_append(struct custom_events* custom_events, char* name, char*
 }
 
 uint64_t custom_events_get_flag_for_name(struct custom_events* custom_events, char* name) {
-  for (int i = 0; i < custom_events->count; i++) {
+  for (uint32_t i = 0; i < custom_events->count; i++) {
     if (strcmp(name, custom_events->events[i]->name) == 0) {
       return 1ULL << i;
     }
@@ -70,7 +70,7 @@ uint64_t custom_events_get_flag_for_name(struct custom_events* custom_events, ch
 }
 
 char* custom_events_get_name_for_notification(struct custom_events* custom_events, char* notification) {
-  for (int i = 0; i < custom_events->count; i++) {
+  for (uint32_t i = 0; i < custom_events->count; i++) {
     if (!custom_events->events[i]->notification) continue;
     if (strcmp(notification, custom_events->events[i]->notification) == 0) {
       return custom_events->events[i]->name;
@@ -80,7 +80,7 @@ char* custom_events_get_name_for_notification(struct custom_events* custom_event
 }
 
 void custom_events_destroy(struct custom_events* custom_events) {
-  for (int i = 0; i < custom_events->count; i++) {
+  for (uint32_t i = 0; i < custom_events->count; i++) {
     custom_event_destroy(custom_events->events[i]);
   }
   free(custom_events->events);
@@ -88,7 +88,7 @@ void custom_events_destroy(struct custom_events* custom_events) {
 
 void custom_events_serialize(struct custom_events* custom_events, FILE* rsp) {
   fprintf(rsp, "{\n");
-  for (int i = 0; i < custom_events->count; i++) {
+  for (uint32_t i = 0; i < custom_events->count; i++) {
     char* escaped_name = escape_string(custom_events->events[i]->name);
     char* escaped_notification = escape_string(custom_events->events[i]->notification);
     fprintf(rsp, "\t\"%s\": {\n"

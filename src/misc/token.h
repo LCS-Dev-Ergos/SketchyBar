@@ -37,7 +37,7 @@ static inline struct token get_token(char **message) {
 
 static inline bool token_equals(struct token token, char *match) {
   char *at = match;
-  for (int i = 0; i < token.length; ++i, ++at) {
+  for (uint32_t i = 0; i < token.length; ++i, ++at) {
     if ((*at == 0) || (token.text[i] != *at)) {
       return false;
     }
@@ -51,7 +51,7 @@ static inline char** token_split(struct token token, char split, uint32_t* count
   *count = 0;
 
   int prev = -1;
-  for (int i = 0; i < token.length + 1; i++) {
+  for (uint32_t i = 0; i < token.length + 1; i++) {
     if (token.text[i] == split || token.text[i] == '\0') {
       list = realloc(list, sizeof(char*) * ++*count);
       token.text[i] = '\0';

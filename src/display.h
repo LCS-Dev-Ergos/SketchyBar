@@ -25,7 +25,7 @@ int display_arrangement(uint32_t did);
 // 1, or 0.
 int display_index_in(CFArrayRef displays, CFStringRef uuid);
 
-void forced_brightness_event();
-void begin_receiving_brightness_events();
+void forced_brightness_event(void);
+void begin_receiving_brightness_events(void);
 
 void display_serialize(FILE* rsp);

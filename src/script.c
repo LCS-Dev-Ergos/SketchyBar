@@ -16,7 +16,7 @@ extern char** environ;
 static bool environment_overrides(struct env_vars* env_vars, const char* entry) {
   if (!env_vars) return false;
 
-  for (int i = 0; i < env_vars->count; i++) {
+  for (uint32_t i = 0; i < env_vars->count; i++) {
     size_t length = strlen(env_vars->vars[i]->key);
     if (strncmp(entry, env_vars->vars[i]->key, length) == 0
         && entry[length] == '=') {
@@ -43,7 +43,7 @@ static char** environment_create(struct env_vars* env_vars) {
     environment[index++] = strdup(*entry);
   }
 
-  for (int i = 0; env_vars && i < env_vars->count; i++) {
+  for (uint32_t i = 0; env_vars && i < env_vars->count; i++) {
     char* key = env_vars->vars[i]->key;
     // setenv refuses these names, and so did the daemon before.
     if (!*key || strchr(key, '=')) continue;

@@ -64,9 +64,10 @@ foreach(target sketchybar_objects sketchybar)
         C_STANDARD 99 C_EXTENSIONS OFF
         OBJC_STANDARD 99 OBJC_EXTENSIONS OFF)
     target_compile_options(${target} PRIVATE
-        # Every warning of -Wextra but the two that upstream's index loops and
-        # callback signatures raise by the hundred.
-        -Wall -Wextra -Wno-sign-compare -Wno-unused-parameter
+        # Every warning of -Wextra but the one that the signatures of callbacks
+        # and of the handler tables raise.
+        -Wall -Wextra -Wno-unused-parameter
+        -Wmissing-prototypes -Wstrict-prototypes
         -Wshadow -Wformat=2 -Wconditional-uninitialized -Wunreachable-code
         -fvisibility=hidden -fno-common
         $<$<CONFIG:Release>:-O3 -ffast-math>

@@ -12,7 +12,6 @@
 #include "mach_validate.h"
 
 char g_name[256];
-void mach_message_callback(CFMachPortRef port, void* message, CFIndex size, void* context);
 
 static uid_t g_user;
 uid_t geteuid(void) { return g_user; }

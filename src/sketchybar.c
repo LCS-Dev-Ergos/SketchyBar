@@ -39,7 +39,7 @@ extern int SLSGetSpaceManagementMode(int cid);
 extern int SLSMainConnectionID(void);
 extern int RunApplicationEventLoop(void);
 
-CGError (* SBSLSTransactionAddPostDecodeAction)(CFTypeRef, void (^)()) = NULL;
+CGError (* SBSLSTransactionAddPostDecodeAction)(CFTypeRef, void (^)(void)) = NULL;
 
 int g_connection;
 CFTypeRef g_transaction;
@@ -164,7 +164,7 @@ static inline void init_misc_settings(void) {
 }
 #pragma clang diagnostic pop
 
-static void load_symbols() {
+static void load_symbols(void) {
   if (__builtin_available(macOS 26.0, *)) {
     void* lib = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_LAZY | RTLD_LOCAL);
     if (lib) {

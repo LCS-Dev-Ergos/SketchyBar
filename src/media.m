@@ -1,3 +1,4 @@
+#include "media.h"
 #include "event.h"
 #include <Foundation/Foundation.h>
 
@@ -171,18 +172,18 @@ bool g_media_events = false;
 @end
 
 media_context* g_media_context = NULL;
-void initialize_media_events() {
+void initialize_media_events(void) {
   MRMediaRemoteRegisterForNowPlayingNotifications(dispatch_get_main_queue());
 
   g_media_context = [media_context alloc];
   [g_media_context init];
 }
 
-void begin_receiving_media_events() {
+void begin_receiving_media_events(void) {
   g_media_events = true;
 }
 
-void forced_media_change_event() {
+void forced_media_change_event(void) {
   if (g_media_info) free(g_media_info);
   g_media_info = NULL;
   [g_media_context playing_change:NULL];

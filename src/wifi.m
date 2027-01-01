@@ -3,7 +3,7 @@
 #include "wifi.h"
 #include "event.h"
 
-void update_ssid(SCDynamicStoreRef store, CFArrayRef keys, void* info) {
+static void update_ssid(SCDynamicStoreRef store, CFArrayRef keys, void* info) {
   @autoreleasepool {
     NSData* data = [[[CWWiFiClient sharedWiFiClient] interface] ssidData];
     char ssid[[data length] + 1];
@@ -15,11 +15,11 @@ void update_ssid(SCDynamicStoreRef store, CFArrayRef keys, void* info) {
   }
 }
 
-void forced_network_event() {
+void forced_network_event(void) {
   update_ssid(NULL, NULL, NULL);
 }
 
-void begin_receiving_network_events() {
+void begin_receiving_network_events(void) {
   SCDynamicStoreContext context = { 0, NULL, NULL, NULL, NULL };
   SCDynamicStoreRef store = SCDynamicStoreCreate(NULL, CFSTR("network"),
                                                        update_ssid,

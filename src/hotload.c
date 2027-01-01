@@ -55,7 +55,7 @@ void hotload_set_state(int state) {
   g_hotload = state;
 }
 
-int hotload_get_state() {
+int hotload_get_state(void) {
   return g_hotload;
 }
 
@@ -86,7 +86,7 @@ static bool get_config_file(char *restrict filename, char *restrict buffer, int 
   return file_exists(buffer);
 }
 
-void exec_config_file() {
+void exec_config_file(void) {
   g_configuring = true;
   if (!*g_config_file
     && !get_config_file("sketchybarrc", g_config_file, sizeof(g_config_file))) {
@@ -157,7 +157,7 @@ static void handler(ConstFSEventStreamRef stream, void* context, size_t count, v
   if (g_hotload && count > 0) {
     // Limit the hotload rate to avoid locking up the system on a hotload loop
     int64_t time = clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW_APPROX);
-    if (time - g_last_hotload > (1ULL << 30)) {
+    if (time - g_last_hotload > (1LL << 30)) {
       g_last_hotload = time;
       struct event event = { NULL, HOTLOAD };
       event_post(&event);
@@ -167,7 +167,7 @@ static void handler(ConstFSEventStreamRef stream, void* context, size_t count, v
 
 // Watches the directory of the configuration, again after a reload that moved
 // it.
-int begin_receiving_config_change_events() {
+int begin_receiving_config_change_events(void) {
   static FSEventStreamRef stream = NULL;
   static char watched[sizeof(g_config_file)];
 

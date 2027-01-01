@@ -6,7 +6,6 @@
 #include "harness.h"
 #include "mask.h"
 
-bool bar_manager_bar_needs_redraw(struct bar_manager* manager, struct bar* bar);
 
 int main(void) {
   struct bar bar = { .shown = true, .adid = 1, .sid = 1 };

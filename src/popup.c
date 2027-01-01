@@ -50,7 +50,7 @@ static void popup_order_windows(struct popup* popup) {
 
   struct window* previous_window = NULL;
   struct window* first_window = NULL;
-  for (int i = 0; i < popup->num_items; i++) {
+  for (uint32_t i = 0; i < popup->num_items; i++) {
     struct bar_item* bar_item = popup->items[i];
 
     struct window* window = bar_item_get_window(bar_item, popup->adid);
@@ -123,7 +123,7 @@ void popup_calculate_bounds(struct popup* popup, struct bar* bar) {
   }
 
   if (popup->horizontal) {
-    for (int j = 0; j < popup->num_items; j++) {
+    for (uint32_t j = 0; j < popup->num_items; j++) {
       struct bar_item* bar_item = popup->items[j];
       if (!bar_item->drawing) continue;
       if (bar_item->type == BAR_COMPONENT_GROUP) continue;
@@ -146,7 +146,7 @@ void popup_calculate_bounds(struct popup* popup, struct bar* bar) {
     }
   }
 
-  for (int j = 0; j < popup->num_items; j++) {
+  for (uint32_t j = 0; j < popup->num_items; j++) {
     struct bar_item* bar_item = NULL;
     bar_item = popup->items[j];
     if (!bar_item->drawing) continue;
@@ -184,7 +184,7 @@ void popup_calculate_bounds(struct popup* popup, struct bar* bar) {
     else y += cell_height;
   }
 
-  for (int j = 0; j < popup->num_items; j++) {
+  for (uint32_t j = 0; j < popup->num_items; j++) {
     if (popup->adid <= 0) break;
     struct bar_item* bar_item = NULL;
     bar_item = popup->items[j];
@@ -252,7 +252,7 @@ static void popup_close_window(struct popup* popup) {
 }
 
 static bool popup_contains_item(struct popup* popup, struct bar_item* bar_item) {
-  for (int i = 0; i < popup->num_items; i++) {
+  for (uint32_t i = 0; i < popup->num_items; i++) {
     if (popup->items[i] == bar_item) return true;
   }
   return false;
@@ -287,7 +287,7 @@ void popup_remove_item(struct popup* popup, struct bar_item* bar_item) {
 
   struct bar_item* tmp[popup->num_items - 1];
   int count = 0;
-  for (int i = 0; i < popup->num_items; i++) {
+  for (uint32_t i = 0; i < popup->num_items; i++) {
     if (popup->items[i] == bar_item) continue;
     tmp[count++] = popup->items[i];
   }
@@ -303,7 +303,7 @@ void popup_set_anchor(struct popup* popup, CGPoint anchor, uint32_t adid) {
 
   if ((popup->adid != adid)) {
     popup->needs_ordering = true;
-    for (int i = 0; i < popup->num_items; i++) {
+    for (uint32_t i = 0; i < popup->num_items; i++) {
       bar_item_needs_update(popup->items[i]);
     }
   }
@@ -362,7 +362,7 @@ void popup_draw(struct popup* popup) {
 }
 
 void popup_change_space(struct popup* popup, uint64_t dsid, uint32_t adid) {
-  for (int i = 0; i < popup->num_items; i++) {
+  for (uint32_t i = 0; i < popup->num_items; i++) {
     struct bar_item* bar_item = popup->items[i];
     bar_item_change_space(bar_item, dsid, adid);
   }
@@ -373,7 +373,7 @@ void popup_change_space(struct popup* popup, uint64_t dsid, uint32_t adid) {
 }
 
 void popup_destroy(struct popup* popup) {
-  for (int i = 0; i < popup->num_items; i++) {
+  for (uint32_t i = 0; i < popup->num_items; i++) {
     bar_manager_remove_item(&g_bar_manager, popup->items[i]);
   }
   if (popup->items) free(popup->items);
@@ -423,7 +423,7 @@ void popup_serialize(struct popup* popup, char* indent, FILE* rsp) {
   background_serialize(&popup->background, deeper_indent, rsp, true);
 
   fprintf(rsp, "\n%s},\n%s\"items\": [\n", indent, indent);
-  for (int i = 0; i < popup->num_items; i++) {
+  for (uint32_t i = 0; i < popup->num_items; i++) {
     char* escaped_name = escape_string(popup->items[i]->name);
     fprintf(rsp, "%s\t \"%s\"", indent, escaped_name ? escaped_name : "(null)");
     free(escaped_name);
@@ -440,7 +440,7 @@ static bool popup_set_yoffset(struct popup* popup, int y_offset) {
 ANIMATED(popup_set_yoffset, struct popup, int)
 
 static bool popup_set_cell_size(struct popup* popup, int size) {
-  if (popup->cell_size == size && popup->overrides_cell_size) return false;
+  if (popup->cell_size == (uint32_t)size && popup->overrides_cell_size) return false;
   popup->overrides_cell_size = true;
   popup->cell_size = size;
   return true;

@@ -14,12 +14,12 @@ struct menu_item {
   CGRect bounds;
 };
 
-void menu_item_init(struct menu_item* menu_item) {
+static void menu_item_init(struct menu_item* menu_item) {
   memset(menu_item, 0, sizeof(struct menu_item)); 
   menu_item->x_pos = g_nirvana.x;
 }
 
-void menu_item_clear(struct menu_item* menu_item) {
+static void menu_item_clear(struct menu_item* menu_item) {
   if (menu_item->name) free(menu_item->name);
   if (menu_item->owner) free(menu_item->owner);
   memset(menu_item, 0, sizeof(struct menu_item)); 
@@ -30,20 +30,20 @@ struct menu_item_list {
   uint32_t menu_item_count;
 };
 
-void menu_item_list_init(struct menu_item_list* menu_item_list, uint32_t menu_item_count) {
+static void menu_item_list_init(struct menu_item_list* menu_item_list, uint32_t menu_item_count) {
   menu_item_list->menu_items = malloc(sizeof(struct menu_item)*menu_item_count);
   menu_item_list->menu_item_count = menu_item_count;
-  for (int i = 0; i < menu_item_count; i++) {
+  for (uint32_t i = 0; i < menu_item_count; i++) {
     menu_item_init(menu_item_list->menu_items + i);
   }
 }
 
-void menu_item_list_sort(struct menu_item_list* menu_item_list) {
+static void menu_item_list_sort(struct menu_item_list* menu_item_list) {
   struct menu_item tmp;
-  for (int i = 0; i < menu_item_list->menu_item_count; i++) {
+  for (uint32_t i = 0; i < menu_item_list->menu_item_count; i++) {
     float highest_value = g_nirvana.x;
     uint32_t highest_value_index = 0;
-    for (int j = i; j < menu_item_list->menu_item_count; j++) {
+    for (uint32_t j = i; j < menu_item_list->menu_item_count; j++) {
       if (menu_item_list->menu_items[j].x_pos > highest_value) {
         highest_value = menu_item_list->menu_items[j].x_pos;
         highest_value_index = j;
@@ -58,9 +58,9 @@ void menu_item_list_sort(struct menu_item_list* menu_item_list) {
   }
 }
 
-void menu_item_list_clear(struct menu_item_list* menu_item_list) {
+static void menu_item_list_clear(struct menu_item_list* menu_item_list) {
   if (menu_item_list->menu_items) {
-    for (int i = 0; i < menu_item_list->menu_item_count; i++) {
+    for (uint32_t i = 0; i < menu_item_list->menu_item_count; i++) {
       menu_item_clear(menu_item_list->menu_items + i);
     }
     free(menu_item_list->menu_items);
@@ -68,7 +68,7 @@ void menu_item_list_clear(struct menu_item_list* menu_item_list) {
   memset(menu_item_list, 0, sizeof(struct menu_item_list)); 
 }
 
-struct menu_item_list get_menu_item_list() {
+static struct menu_item_list get_menu_item_list(void) {
   CFArrayRef window_list = CGWindowListCopyWindowInfo(kCGWindowListOptionAll,
                                                       kCGNullWindowID        );
   struct menu_item_list menu_item_list = { 0 };
@@ -155,7 +155,7 @@ void print_all_menu_items(FILE* rsp) {
   if (menu_item_list.menu_item_count > 0) {
     fprintf(rsp, "[\n");
     int counter = 0;
-    for (int i = 0; i < menu_item_list.menu_item_count; i++) {
+    for (uint32_t i = 0; i < menu_item_list.menu_item_count; i++) {
       struct menu_item* item = menu_item_list.menu_items + i;
       if (counter++ > 0) {
         fprintf(rsp, ", \n");
@@ -173,7 +173,7 @@ void print_all_menu_items(FILE* rsp) {
   menu_item_list_clear(&menu_item_list);
 }
 
-void alias_get_permission(struct alias* alias) { 
+static void alias_get_permission(struct alias* alias) { 
 #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 110000 
   if (__builtin_available(macOS 11.0, *)) {
     alias->permission = CGRequestScreenCaptureAccess();
@@ -205,7 +205,7 @@ void alias_init(struct alias* alias) {
 static void alias_find_window(struct alias* alias) {
   struct menu_item_list menu_item_list = get_menu_item_list();
   
-  for (int i = 0; i < menu_item_list.menu_item_count; ++i) {
+  for (uint32_t i = 0; i < menu_item_list.menu_item_count; ++i) {
     struct menu_item* item = menu_item_list.menu_items + i;
     if (!alias->owner || strcmp(alias->owner, item->owner) != 0) continue;
     if (!alias->name || strcmp(alias->name, item->name) != 0) {

@@ -1,8 +1,8 @@
 #include "display.h"
+#include "workspace.h"
 #include "display_nsscreen.h"
 #include "misc/helpers.h"
 
-extern int workspace_display_notch_height(uint32_t did);
 extern int g_connection;
 extern int g_space_management_mode;
 extern bool g_brightness_events;
@@ -243,29 +243,29 @@ uint32_t *display_active_display_list(uint32_t *count) {
   return result;
 }
 
-bool display_begin() {
+bool display_begin(void) {
   return CGDisplayRegisterReconfigurationCallback(display_handler, NULL)
           == kCGErrorSuccess;
 }
 
-bool display_end() {
+bool display_end(void) {
   return CGDisplayRemoveReconfigurationCallback(display_handler, NULL)
           == kCGErrorSuccess;
 }
 
-void forced_brightness_event() {
+void forced_brightness_event(void) {
   g_last_brightness = -1.f;
   float brightness = 0;
   DisplayServicesGetBrightness(display_active_display_id(), &brightness);
   brightness_update(brightness);
 }
 
-void begin_receiving_brightness_events() {
+void begin_receiving_brightness_events(void) {
   if (g_brightness_events) return;
   g_brightness_events = true;
   uint32_t count = 0;
   uint32_t* result = display_active_display_list(&count);
-  for (int i = 0; result && i < count; i++) {
+  for (uint32_t i = 0; result && i < count; i++) {
     uint32_t did = *(result + i);
     if (DisplayServicesCanChangeBrightness(did)) {
       DisplayServicesRegisterForBrightnessChangeNotifications(did, did, (void*)brightness_handler);
@@ -280,7 +280,7 @@ void display_serialize(FILE* rsp) {
   if (!display_ids) return;
 
   fprintf(rsp, "[\n");
-  for (int i = 0; i < count; i++) {
+  for (uint32_t i = 0; i < count; i++) {
     fprintf(rsp, "\t{\n");
 
     uint32_t did = display_arrangement_display_id(i + 1);

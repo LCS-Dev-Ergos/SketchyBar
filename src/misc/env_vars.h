@@ -21,7 +21,7 @@ static inline void env_vars_init(struct env_vars* env_vars) {
 
 static inline void env_vars_unset(struct env_vars* env_vars, char* key) {
   struct key_value_pair* key_value_pair = NULL;
-  for (int i = 0; i < env_vars->count; i++) {
+  for (uint32_t i = 0; i < env_vars->count; i++) {
     if (strcmp(env_vars->vars[i]->key, key) == 0)
       key_value_pair = env_vars->vars[i];
   }
@@ -35,7 +35,7 @@ static inline void env_vars_unset(struct env_vars* env_vars, char* key) {
   } else {
     struct key_value_pair* tmp[env_vars->count - 1];
     int count = 0;
-    for (int i = 0; i < env_vars->count; i++) {
+    for (uint32_t i = 0; i < env_vars->count; i++) {
       if (env_vars->vars[i] == key_value_pair) continue;
       tmp[count++] = env_vars->vars[i];
     }
@@ -66,7 +66,7 @@ static inline void env_vars_set(struct env_vars* env_vars, char* key, char* valu
 }
 
 static inline char* env_vars_get_value_for_key(struct env_vars* env_vars, char* key) {
-  for (int i = 0; i < env_vars->count; i++) {
+  for (uint32_t i = 0; i < env_vars->count; i++) {
     if (strcmp(env_vars->vars[i]->key, key) == 0)
       return env_vars->vars[i]->value;
   }
@@ -75,7 +75,7 @@ static inline char* env_vars_get_value_for_key(struct env_vars* env_vars, char* 
 
 static inline char* env_vars_copy_serialized_representation(struct env_vars* env_vars, uint32_t* len) {
   uint32_t length = 0;
-  for (int i = 0; i < env_vars->count; i++) {
+  for (uint32_t i = 0; i < env_vars->count; i++) {
     length += env_vars->vars[i]->key
               ? strlen(env_vars->vars[i]->key) + 1
               : 1;
@@ -87,7 +87,7 @@ static inline char* env_vars_copy_serialized_representation(struct env_vars* env
 
   uint32_t caret = 0;
   char* seri = (char*)malloc(++length);
-  for (int i = 0; i < env_vars->count; i++) {
+  for (uint32_t i = 0; i < env_vars->count; i++) {
     if (env_vars->vars[i]->key) {
       uint32_t key_len = strlen(env_vars->vars[i]->key) + 1;
       memcpy(seri + caret, env_vars->vars[i]->key, key_len);
@@ -111,7 +111,7 @@ static inline char* env_vars_copy_serialized_representation(struct env_vars* env
 }
 
 static inline void env_vars_destroy(struct env_vars* env_vars) {
-  for (int i = 0; i < env_vars->count; i++) {
+  for (uint32_t i = 0; i < env_vars->count; i++) {
     if (env_vars->vars[i]->key) free(env_vars->vars[i]->key);
     if (env_vars->vars[i]->value) free(env_vars->vars[i]->value);
     free(env_vars->vars[i]);

@@ -1,4 +1,5 @@
 #include "bar_manager.h"
+#include "workspace.h"
 #include "spaces.h"
 #include "bar.h"
 #include "bar_item.h"
@@ -16,7 +17,6 @@
 #include "mask.h"
 #include "native_menu_windows.h"
 
-extern void forced_front_app_event();
 
 static CLOCK_CALLBACK(clock_handler) {
   struct event event = { NULL, SHELL_REFRESH };
@@ -26,7 +26,7 @@ static CLOCK_CALLBACK(clock_handler) {
 static CLOCK_CALLBACK(native_menu_switch_handler) {
   struct bar_manager* bar_manager = context;
   bool has_builtin_bar = false;
-  for (int i = 0; i < bar_manager->bar_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_count; i++) {
     if (CGDisplayIsBuiltin(bar_manager->bars[i]->did)) {
       has_builtin_bar = true;
       break;
@@ -41,7 +41,7 @@ static CLOCK_CALLBACK(native_menu_switch_handler) {
 
   double now = CFAbsoluteTimeGetCurrent();
   bool changed = false;
-  for (int i = 0; i < bar_manager->bar_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_count; i++) {
     struct bar* bar = bar_manager->bars[i];
     if (!CGDisplayIsBuiltin(bar->did)) continue;
     CGRect bounds = CGDisplayBounds(bar->did);
@@ -128,8 +128,8 @@ void bar_manager_init(struct bar_manager* bar_manager) {
 
 void bar_manager_sort(struct bar_manager* bar_manager, struct bar_item** ordering, uint32_t count) {
   int index = 0;
-  for (int i = 0; i < bar_manager->bar_item_count; i++) {
-    for (int j = 0; j < count; j++) {
+  for (uint32_t i = 0; i < bar_manager->bar_item_count; i++) {
+    for (uint32_t j = 0; j < count; j++) {
       if (bar_manager->bar_items[i] == ordering[j]
           && bar_manager->bar_items[i] != ordering[index]) {
         bar_manager->bar_items[i] = ordering[index];
@@ -148,7 +148,7 @@ void bar_manager_sort(struct bar_manager* bar_manager, struct bar_item** orderin
 }
 
 int bar_manager_get_item_index_for_name(struct bar_manager* bar_manager, char* name) {
-  for (int i = 0; i < bar_manager->bar_item_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_item_count; i++) {
     if (strcmp(bar_manager->bar_items[i]->name, name) == 0) {
       return i;
     }
@@ -156,8 +156,8 @@ int bar_manager_get_item_index_for_name(struct bar_manager* bar_manager, char* n
   return -1;
 }
 
-int bar_manager_get_item_index_by_address(struct bar_manager* bar_manager, struct bar_item* bar_item) {
-  for (int i = 0; i < bar_manager->bar_item_count; i++) {
+static int bar_manager_get_item_index_by_address(struct bar_manager* bar_manager, struct bar_item* bar_item) {
+  for (uint32_t i = 0; i < bar_manager->bar_item_count; i++) {
     if (bar_manager->bar_items[i] == bar_item) {
       return i;
     }
@@ -169,8 +169,8 @@ void bar_manager_move_item(struct bar_manager* bar_manager, struct bar_item* ite
   // Moving an item relative to itself would leave a slot of the list unset.
   if (bar_manager->bar_item_count <= 0 || item == reference) return;
   struct bar_item* tmp[bar_manager->bar_item_count];
-  int count = 0;
-  for (int i = 0; i < bar_manager->bar_item_count; i++) {
+  uint32_t count = 0;
+  for (uint32_t i = 0; i < bar_manager->bar_item_count; i++) {
     if (bar_manager->bar_items[i] == item) continue;
     if (bar_manager->bar_items[i] == reference && before) {
       tmp[count++] = item;
@@ -205,12 +205,12 @@ void bar_manager_remove_item(struct bar_manager* bar_manager, struct bar_item* b
   }
 
   if (bar_item->position == POSITION_POPUP) {
-    for (int i = 0; i < bar_manager->bar_item_count; i++) {
+    for (uint32_t i = 0; i < bar_manager->bar_item_count; i++) {
       popup_remove_item(&bar_manager->bar_items[i]->popup, bar_item);
     }
   }
   // An item may belong to several brackets, but only refers to the last one.
-  for (int i = 0; i < bar_manager->bar_item_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_item_count; i++) {
     struct bar_item* bracket = bar_manager->bar_items[i];
     if (bracket != bar_item && bracket->type == BAR_COMPONENT_GROUP)
       group_remove_member(bracket->group, bar_item);
@@ -222,7 +222,7 @@ void bar_manager_remove_item(struct bar_manager* bar_manager, struct bar_item* b
   } else {
     struct bar_item* tmp[bar_manager->bar_item_count - 1];
     int count = 0;
-    for (int i = 0; i < bar_manager->bar_item_count; i++) {
+    for (uint32_t i = 0; i < bar_manager->bar_item_count; i++) {
       if (bar_manager->bar_items[i] == bar_item) continue;
       tmp[count++] = bar_manager->bar_items[i];
     }
@@ -262,7 +262,7 @@ bool bar_manager_set_bar_height(struct bar_manager* bar_manager, int height) {
 bool bar_manager_set_background_blur(struct bar_manager* bar_manager, uint32_t radius) {
   if (bar_manager->blur_radius == radius) return false;
   bar_manager->blur_radius = radius;
-  for (int i = 0; i < bar_manager->bar_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_count; i++) {
     window_set_blur_radius(&bar_manager->bars[i]->window, radius);
   }
   return false;
@@ -326,7 +326,7 @@ bool bar_manager_set_show_in_fullscreen(struct bar_manager* bar_manager, bool sh
 }
 
 struct bar* bar_manager_get_bar_by_adid(struct bar_manager* bar_manager, uint32_t adid) {
-  for (int i = 0; i < bar_manager->bar_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_count; i++) {
     if (bar_manager->bars[i]->adid == adid) return bar_manager->bars[i];
   }
   return NULL;
@@ -335,14 +335,14 @@ struct bar* bar_manager_get_bar_by_adid(struct bar_manager* bar_manager, uint32_
 // Hides or shows the bar of one display, or every bar for a display of 0.
 bool bar_manager_set_hidden(struct bar_manager *bar_manager, uint32_t adid, bool hidden) {
   bar_manager->any_bar_hidden = false;
-  for (int i = 0; i < bar_manager->bar_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_count; i++) {
     struct bar* bar = bar_manager->bars[i];
     if (adid == 0 || bar->adid == adid) bar_set_hidden(bar, hidden);
     bar_manager->any_bar_hidden |= bar->hidden;
   }
 
   if (hidden) {
-    for (int i = 0; i < bar_manager->bar_item_count; i++) {
+    for (uint32_t i = 0; i < bar_manager->bar_item_count; i++) {
       popup_set_drawing(&bar_manager->bar_items[i]->popup, false);
     }
   }
@@ -386,7 +386,7 @@ bool bar_manager_set_native_menu_switch(struct bar_manager* bar_manager, bool en
   }
   bar_manager->native_menu_switch = enabled;
 
-  for (int i = 0; i < bar_manager->bar_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_count; i++) {
     struct bar* bar = bar_manager->bars[i];
     if (!CGDisplayIsBuiltin(bar->did)) continue;
     if (!enabled) bar->native_menu = (struct native_menu_switch) { 0 };
@@ -413,7 +413,7 @@ void bar_manager_unfreeze(struct bar_manager *bar_manager) {
 
 uint32_t bar_manager_length_for_bar_side(struct bar_manager* bar_manager, struct bar* bar, char side) {
   uint32_t total_length = 0;
-  for (int i = 0; i < bar_manager->bar_item_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_item_count; i++) {
     struct bar_item* bar_item = bar_manager->bar_items[i];
     if (bar_item->position == side
         && bar_item->type != BAR_COMPONENT_GROUP
@@ -436,7 +436,7 @@ bool bar_manager_bar_needs_redraw(struct bar_manager* bar_manager, struct bar* b
   if (bar_manager->bar_needs_update) return true;
 
   uint32_t bar_mask = mask_bit(bar->adid);
-  for (int i = 0; i < bar_manager->bar_item_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_item_count; i++) {
     struct bar_item* bar_item = bar_manager->bar_items[i];
     bool draws_item = bar_draws_item(bar, bar_item);
 
@@ -499,16 +499,16 @@ bool bar_manager_bar_needs_redraw(struct bar_manager* bar_manager, struct bar* b
   return false;
 }
 
-void bar_manager_clear_needs_update(struct bar_manager* bar_manager) {
-  for (int i = 0; i < bar_manager->bar_item_count; i++)
+static void bar_manager_clear_needs_update(struct bar_manager* bar_manager) {
+  for (uint32_t i = 0; i < bar_manager->bar_item_count; i++)
     bar_manager->bar_items[i]->needs_update = false;
 
   bar_manager->needs_ordering = false;
   bar_manager->bar_needs_update = false;
 }
 
-void bar_manager_reset_bar_association(struct bar_manager* bar_manager) {
-  for (int i = 0; i < bar_manager->bar_item_count; i++)
+static void bar_manager_reset_bar_association(struct bar_manager* bar_manager) {
+  for (uint32_t i = 0; i < bar_manager->bar_item_count; i++)
     bar_item_reset_associated_bar(bar_manager->bar_items[i]);
 }
 
@@ -517,14 +517,14 @@ void bar_manager_refresh(struct bar_manager* bar_manager, bool forced) {
   bar_manager->refresh_pending = false;
   if (forced) {
     bar_manager_reset_bar_association(bar_manager);
-    for (int j = 0; j < bar_manager->bar_item_count; j++) {
+    for (uint32_t j = 0; j < bar_manager->bar_item_count; j++) {
       bar_item_needs_update(bar_manager->bar_items[j]);
     }
   }
 
   if (forced || bar_manager->bar_needs_resize) bar_manager_resize(bar_manager);
 
-  for (int i = 0; i < bar_manager->bar_count; ++i) {
+  for (uint32_t i = 0; i < bar_manager->bar_count; ++i) {
     if (forced
         || bar_manager_bar_needs_redraw(bar_manager, bar_manager->bars[i])) {
       bar_calculate_bounds(bar_manager->bars[i]);
@@ -545,7 +545,7 @@ void bar_manager_refresh_pending(struct bar_manager* bar_manager) {
 }
 
 void bar_manager_resize(struct bar_manager* bar_manager) {
-  for (int i = 0; i < bar_manager->bar_count; ++i)
+  for (uint32_t i = 0; i < bar_manager->bar_count; ++i)
     bar_resize(bar_manager->bars[i]);
 
   bar_manager->bar_needs_resize = false;
@@ -562,17 +562,6 @@ struct bar_item* bar_manager_create_item(struct bar_manager* bar_manager) {
   bar_manager->bar_items[bar_manager->bar_item_count - 1] = bar_item;
   bar_manager->needs_ordering = true;
   return bar_item;
-}
-
-void bar_manager_update_alias_components(struct bar_manager* bar_manager, bool forced) {
-  for (int i = 0; i < bar_manager->bar_item_count; i++) {
-    if ((!bar_item_is_shown(bar_manager->bar_items[i]) && !forced)
-        || bar_manager->bar_items[i]->type != BAR_COMPONENT_ALIAS ) {
-      continue;
-    }
-
-    alias_update(&bar_manager->bar_items[i]->alias, forced);
-  }
 }
 
 static void bar_manager_space_display_masks(uint32_t masks[SPACE_MASK_BITS], const struct spaces* spaces) {
@@ -601,7 +590,7 @@ static void bar_manager_update_space_components_with_snapshot(struct bar_manager
   uint32_t display_masks[SPACE_MASK_BITS];
   bool have_display_masks = false;
 
-  for (int i = 0; i < bar_manager->bar_item_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_item_count; i++) {
     struct bar_item* bar_item = bar_manager->bar_items[i];
     if (bar_item->type != BAR_COMPONENT_SPACE) continue;
 
@@ -613,7 +602,7 @@ static void bar_manager_update_space_components_with_snapshot(struct bar_manager
       uint32_t space = get_set_bit_position(bar_item->associated_space);
       bar_item->associated_display = space < SPACE_MASK_BITS ? display_masks[space] : mask_bit(30);
     }
-    for (int j = 0; j < bar_manager->bar_count; j++) {
+    for (uint32_t j = 0; j < bar_manager->bar_count; j++) {
       struct bar* bar = bar_manager->bars[j];
       uint32_t did = bar->adid;
 
@@ -646,7 +635,7 @@ static void bar_manager_update_space_components_with_snapshot(struct bar_manager
 
 void bar_manager_update_space_components(struct bar_manager* bar_manager, bool forced) {
   bool needs_snapshot = false;
-  for (int i = 0; i < bar_manager->bar_item_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_item_count; i++) {
     struct bar_item* item = bar_manager->bar_items[i];
     if (item->type == BAR_COMPONENT_SPACE && !item->overrides_association) {
       needs_snapshot = true;
@@ -686,7 +675,7 @@ void bar_manager_update(struct bar_manager* bar_manager, bool forced) {
   }
 
   bool needs_refresh = false;
-  for (int i = 0; i < bar_manager->bar_item_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_item_count; i++) {
     struct bar_item* bar_item = bar_manager->bar_items[i];
     needs_refresh |= bar_item_update(bar_item, NULL, forced, NULL);
 
@@ -703,8 +692,8 @@ void bar_manager_update(struct bar_manager* bar_manager, bool forced) {
 
 void bar_manager_reset(struct bar_manager* bar_manager) {
   bar_manager_reset_bar_association(bar_manager);
-  for (int i = 0; i < bar_manager->bar_count; i++) {
-    for (int j = 0; j < bar_manager->bar_item_count; j++) {
+  for (uint32_t i = 0; i < bar_manager->bar_count; i++) {
+    for (uint32_t j = 0; j < bar_manager->bar_item_count; j++) {
       struct bar_item* bar_item = bar_manager->bar_items[j];
       bar_item_remove_window(bar_item, bar_manager->bars[i]->adid);
     }
@@ -761,7 +750,7 @@ void bar_manager_begin(struct bar_manager* bar_manager) {
 
   display_reconcile_remember();
   bar_manager->active_displays = 0;
-  for (int i = 0; i < bar_manager->bar_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_count; i++) {
     bar_manager->active_displays |= mask_bit(bar_manager->bars[i]->adid);
   }
 
@@ -775,11 +764,11 @@ static bool cgrect_contains_point(CGRect* r, CGPoint* p) {
 }
 
 struct bar_item* bar_manager_get_item_by_point(struct bar_manager* bar_manager, CGPoint point, struct window** window_out) {
-  for (int i = 0; i < bar_manager->bar_item_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_item_count; i++) {
     struct bar_item* bar_item = bar_manager->bar_items[i];
     if (!bar_item->drawing) continue;
 
-    for (int adid = 1; adid <= bar_item->num_windows; adid++) {
+    for (uint32_t adid = 1; adid <= bar_item->num_windows; adid++) {
       struct window* window = bar_item_get_window(bar_item, adid);
       if (!window) continue;
 
@@ -795,11 +784,11 @@ struct bar_item* bar_manager_get_item_by_point(struct bar_manager* bar_manager, 
 }
 
 struct bar_item* bar_manager_get_item_by_wid(struct bar_manager* bar_manager, uint32_t wid, struct window** window_out) {
-  for (int i = 0; i < bar_manager->bar_item_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_item_count; i++) {
     struct bar_item* bar_item = bar_manager->bar_items[i];
     if (!bar_item->drawing) continue;
 
-    for (int adid = 1; adid <= bar_item->num_windows; adid++) {
+    for (uint32_t adid = 1; adid <= bar_item->num_windows; adid++) {
       struct window* window = bar_item_get_window(bar_item, adid);
       if (!window) continue;
 
@@ -813,7 +802,7 @@ struct bar_item* bar_manager_get_item_by_wid(struct bar_manager* bar_manager, ui
 }
 
 struct bar* bar_manager_get_bar_by_wid(struct bar_manager* bar_manager, uint32_t wid) {
-  for (int i = 0; i < bar_manager->bar_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_count; i++) {
     if (bar_manager->bars[i]->window.id == wid) {
       return bar_manager->bars[i];
     }
@@ -822,14 +811,14 @@ struct bar* bar_manager_get_bar_by_wid(struct bar_manager* bar_manager, uint32_t
 }
 
 bool bar_manager_mouse_over_any_bar(struct bar_manager* bar_manager) {
-  for (int i = 0; i < bar_manager->bar_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_count; i++) {
     if (bar_manager->bars[i]->mouse_over) return true;
   }
   return false;
 }
 
 struct popup* bar_manager_get_popup_by_wid(struct bar_manager* bar_manager, uint32_t wid) {
-  for (int i = 0; i < bar_manager->bar_item_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_item_count; i++) {
     struct bar_item* bar_item = bar_manager->bar_items[i];
     if (!bar_item->drawing || !bar_item->popup.drawing) {
       continue;
@@ -845,7 +834,7 @@ struct popup* bar_manager_get_popup_by_wid(struct bar_manager* bar_manager, uint
 }
 
 struct popup* bar_manager_get_popup_by_point(struct bar_manager* bar_manager, CGPoint point) {
-  for (int i = 0; i < bar_manager->bar_item_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_item_count; i++) {
     struct bar_item* bar_item = bar_manager->bar_items[i];
     if (!bar_item->drawing || !bar_item->popup.drawing) {
       continue;
@@ -863,7 +852,7 @@ struct popup* bar_manager_get_popup_by_point(struct bar_manager* bar_manager, CG
 }
 
 struct bar* bar_manager_get_bar_by_point(struct bar_manager* bar_manager, CGPoint point) {
-  for (int i = 0; i < bar_manager->bar_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_count; i++) {
     struct window* window = &bar_manager->bars[i]->window;
 
     CGRect frame = window->frame;
@@ -875,7 +864,7 @@ struct bar* bar_manager_get_bar_by_point(struct bar_manager* bar_manager, CGPoin
 }
 
 bool bar_manager_mouse_over_any_popup(struct bar_manager* bar_manager) {
-  for (int i = 0; i < bar_manager->bar_item_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_item_count; i++) {
     struct bar_item* bar_item = bar_manager->bar_items[i];
     if (!bar_item->drawing || !bar_item->popup.drawing) {
       continue;
@@ -889,27 +878,11 @@ void bar_manager_custom_events_trigger(struct bar_manager* bar_manager, char* na
   uint64_t flag = custom_events_get_flag_for_name(&bar_manager->custom_events,
                                                   name                       );
 
-  for (int i = 0; i < bar_manager->bar_item_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_item_count; i++) {
     struct bar_item* bar_item = bar_manager->bar_items[i];
     if (bar_item->update_mask & flag)
       bar_item_update(bar_item, name, false, env_vars);
   }
-}
-
-void bar_manager_display_resized(struct bar_manager* bar_manager, uint32_t did) {
-  display_reconcile_request();
-}
-
-void bar_manager_display_moved(struct bar_manager* bar_manager, uint32_t did) {
-  display_reconcile_request();
-}
-
-void bar_manager_display_removed(struct bar_manager* bar_manager, uint32_t did) {
-  display_reconcile_request();
-}
-
-void bar_manager_display_added(struct bar_manager* bar_manager, uint32_t did) {
-  display_reconcile_request();
 }
 
 void bar_manager_display_changed(struct bar_manager* bar_manager) {
@@ -923,12 +896,6 @@ void bar_manager_display_changed(struct bar_manager* bar_manager) {
   bar_manager_handle_display_change(bar_manager);
   bar_manager_handle_space_change(bar_manager, true);
   animator_renew_display_link(&bar_manager->animator);
-}
-
-void bar_manager_cancel_drag(struct bar_manager* bar_manager) {
-  for (uint32_t i = 0; i < bar_manager->bar_item_count; i++) {
-    bar_item_cancel_drag(bar_manager->bar_items[i]);
-  }
 }
 
 void bar_manager_handle_mouse_entered_global(struct bar_manager* bar_manager) {
@@ -967,7 +934,7 @@ void bar_manager_handle_mouse_entered(struct bar_manager* bar_manager, struct ba
 
 void bar_manager_handle_mouse_exited(struct bar_manager* bar_manager, struct bar_item* bar_item) {
   if (!bar_item) {
-    for (int i = 0; i < bar_manager->bar_item_count; i++)
+    for (uint32_t i = 0; i < bar_manager->bar_item_count; i++)
       bar_item_mouse_exited(bar_manager->bar_items[i]);
   } else {
     bar_item_mouse_exited(bar_item);
@@ -1031,7 +998,7 @@ void bar_manager_handle_media_change(struct bar_manager* bar_manager, char* info
 void bar_manager_handle_media_cover_change(struct bar_manager* bar_manager, CGImageRef image) {
   bool needs_refresh = false;
   if (image_set_image(&bar_manager->current_artwork, image, CGRectNull, false)){
-    for (int i = 0; i < bar_manager->bar_item_count; i++) {
+    for (uint32_t i = 0; i < bar_manager->bar_item_count; i++) {
       struct bar_item* bar_item = bar_manager->bar_items[i];
       needs_refresh |= bar_item_set_media_cover(bar_item,
                                                 &bar_manager->current_artwork);
@@ -1073,7 +1040,7 @@ void bar_manager_handle_space_change(struct bar_manager* bar_manager, bool force
   char separator[] = ",";
   bar_manager_freeze(bar_manager);
   bool force_refresh = false;
-  for (int i = 0; i < bar_manager->bar_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_count; i++) {
     uint64_t dsid = display_space_id(bar_manager->bars[i]->did);
     bar_manager->bars[i]->sid = spaces_index_of(&spaces, dsid);
 
@@ -1178,12 +1145,12 @@ void bar_manager_destroy(struct bar_manager* bar_manager) {
     CFRelease(bar_manager->native_menu_clock);
     bar_manager->native_menu_clock = NULL;
   }
-  for (int i = 0; i < bar_manager->bar_item_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_item_count; i++) {
     struct bar_item* bar_item = bar_manager->bar_items[i];
     mach_port_t port = bar_item->event_port;
     if (!port) continue;
     bool sent = false;
-    for (int j = 0; j < i; j++) {
+    for (uint32_t j = 0; j < i; j++) {
       if (bar_manager->bar_items[j]->event_port == port) {
         sent = true;
         break;
@@ -1199,7 +1166,7 @@ void bar_manager_destroy(struct bar_manager* bar_manager) {
   }
 
   if (bar_manager->bar_items) free(bar_manager->bar_items);
-  for (int i = 0; i < bar_manager->bar_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_count; i++) {
     bar_destroy(bar_manager->bars[i]);
   }
 
@@ -1245,7 +1212,7 @@ void bar_manager_serialize(struct bar_manager* bar_manager, FILE* rsp) {
   background_serialize(&bar_manager->background, indent, rsp, false);
 
   fprintf(rsp, ",\n%s\"items\": [\n", indent);
-  for (int i = 0; i < bar_manager->bar_item_count; i++) {
+  for (uint32_t i = 0; i < bar_manager->bar_item_count; i++) {
     char* escaped_name = escape_string(bar_manager->bar_items[i]->name);
     fprintf(rsp, "%s\t \"%s\"", indent, escaped_name ? escaped_name : "(null)");
     free(escaped_name);

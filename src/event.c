@@ -41,24 +41,8 @@ static void event_display_changed(void* context) {
   bar_manager_handle_display_change(&g_bar_manager);
 }
 
-static void event_display_added(void* context) {
-  uint32_t did = (uint32_t)(intptr_t)context;
-  bar_manager_display_added(&g_bar_manager, did);
-}
-
-static void event_display_removed(void* context) {
-  uint32_t did = (uint32_t)(intptr_t)context;
-  bar_manager_display_removed(&g_bar_manager, did);
-}
-
-static void event_display_moved(void* context) {
-  uint32_t did = (uint32_t)(intptr_t)context;
-  bar_manager_display_moved(&g_bar_manager, did);
-}
-
-static void event_display_resized(void* context) {
-  uint32_t did = (uint32_t)(intptr_t)context;
-  bar_manager_display_resized(&g_bar_manager, did);
+static void event_display_reconfigured(void* context) {
+  display_reconcile_request();
 }
 
 static void event_menu_bar_hidden_changed(void* context) {
@@ -401,10 +385,10 @@ static const struct {
 } g_events[EVENT_TYPE_COUNT] = {
   [APPLICATION_FRONT_SWITCHED] = { event_application_front_switched, PAYLOAD_VALUE },
   [SPACE_CHANGED]              = { event_space_changed, PAYLOAD_VALUE },
-  [DISPLAY_ADDED]              = { event_display_added, PAYLOAD_VALUE },
-  [DISPLAY_REMOVED]            = { event_display_removed, PAYLOAD_VALUE },
-  [DISPLAY_MOVED]              = { event_display_moved, PAYLOAD_VALUE },
-  [DISPLAY_RESIZED]            = { event_display_resized, PAYLOAD_VALUE },
+  [DISPLAY_ADDED]              = { event_display_reconfigured, PAYLOAD_VALUE },
+  [DISPLAY_REMOVED]            = { event_display_reconfigured, PAYLOAD_VALUE },
+  [DISPLAY_MOVED]              = { event_display_reconfigured, PAYLOAD_VALUE },
+  [DISPLAY_RESIZED]            = { event_display_reconfigured, PAYLOAD_VALUE },
   [DISPLAY_CHANGED]            = { event_display_changed, PAYLOAD_VALUE },
   [MOUSE_UP]                   = { event_mouse_up, PAYLOAD_OBJECT },
   [MOUSE_DRAGGED]              = { event_mouse_dragged, PAYLOAD_OBJECT },

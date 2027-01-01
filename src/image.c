@@ -30,7 +30,7 @@ bool image_set_enabled(struct image* image, bool enabled) {
   return true;
 }
 
-bool image_set_link(struct image* image, struct image* link) {
+static bool image_set_link(struct image* image, struct image* link) {
   if (image->link == link) return false;
   image->link = link;
   if (link) image->enabled = true;
@@ -206,7 +206,7 @@ bool image_set_scale(struct image* image, float scale) {
 }
 ANIMATED_FLOAT(image_set_scale, struct image)
 
-bool image_set_corner_radius(struct image* image, uint32_t corner_radius) {
+static bool image_set_corner_radius(struct image* image, uint32_t corner_radius) {
   if (image->corner_radius == corner_radius) return false;
 
   image->corner_radius = corner_radius;
@@ -214,7 +214,7 @@ bool image_set_corner_radius(struct image* image, uint32_t corner_radius) {
 }
 ANIMATED(image_set_corner_radius, struct image, uint32_t)
 
-bool image_set_border_width(struct image* image, float border_width) {
+static bool image_set_border_width(struct image* image, float border_width) {
   if (image->border_width == border_width) return false;
 
   image->border_width = border_width;
@@ -222,12 +222,12 @@ bool image_set_border_width(struct image* image, float border_width) {
 }
 ANIMATED_FLOAT(image_set_border_width, struct image)
 
-bool image_set_border_color(struct image* image, uint32_t color) {
+static bool image_set_border_color(struct image* image, uint32_t color) {
   return color_set_hex(&image->border_color, color);
 }
 ANIMATED(image_set_border_color, struct image, uint32_t)
 
-bool image_set_padding_left(struct image* image, int padding_left) {
+static bool image_set_padding_left(struct image* image, int padding_left) {
   if (image->padding_left == padding_left) return false;
 
   image->padding_left = padding_left;
@@ -235,7 +235,7 @@ bool image_set_padding_left(struct image* image, int padding_left) {
 }
 ANIMATED(image_set_padding_left, struct image, int)
 
-bool image_set_padding_right(struct image* image, int padding_right) {
+static bool image_set_padding_right(struct image* image, int padding_right) {
   if (image->padding_right == padding_right) return false;
 
   image->padding_right = padding_right;
@@ -243,7 +243,7 @@ bool image_set_padding_right(struct image* image, int padding_right) {
 }
 ANIMATED(image_set_padding_right, struct image, int)
 
-bool image_set_yoffset(struct image* image, int yoffset) {
+static bool image_set_yoffset(struct image* image, int yoffset) {
   if (image->y_offset == yoffset) return false;
 
   image->y_offset = yoffset;

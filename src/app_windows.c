@@ -24,12 +24,12 @@ static bool iterator_window_suitable(CFTypeRef iterator) {
   return false;
 }
 
-void app_window_clear(struct app_window* window) {
+static void app_window_clear(struct app_window* window) {
   memset(window, 0, sizeof(struct app_window));
 }
 
-void app_windows_add(struct app_windows* windows, struct app_window* window) {
-  for (int i = 0; i < windows->num_windows; i++) {
+static void app_windows_add(struct app_windows* windows, struct app_window* window) {
+  for (uint32_t i = 0; i < windows->num_windows; i++) {
     if (!windows->windows[i].wid) {
       windows->windows[i] = *window;
       return;
@@ -43,30 +43,30 @@ void app_windows_add(struct app_windows* windows, struct app_window* window) {
   windows->windows[windows->num_windows - 1] = *window;
 }
 
-void app_windows_clear_space(struct app_windows* windows, uint64_t sid) {
-  for (int i = 0; i < windows->num_windows; i++) {
+static void app_windows_clear_space(struct app_windows* windows, uint64_t sid) {
+  for (uint32_t i = 0; i < windows->num_windows; i++) {
     if (windows->windows[i].sid == sid) app_window_clear(windows->windows + i);
   }
 }
 
-void app_windows_register_notifications() {
+static void app_windows_register_notifications(void) {
   uint32_t window_count = 0;
   // At least one entry: an array of length 0 is undefined.
   uint32_t wid_list[max(g_windows.num_windows + g_hidden_windows.num_windows, 1)];
-  for (int i = 0; i < g_windows.num_windows; i++) {
+  for (uint32_t i = 0; i < g_windows.num_windows; i++) {
     if (g_windows.windows[i].wid)
       wid_list[window_count++] = g_windows.windows[i].wid;
   }
 
-  for (int i = 0; i < g_hidden_windows.num_windows; i++) {
+  for (uint32_t i = 0; i < g_hidden_windows.num_windows; i++) {
     if (g_hidden_windows.windows[i].wid)
       wid_list[window_count++] = g_hidden_windows.windows[i].wid;
   }
   SLSRequestNotificationsForWindows(g_connection, wid_list, window_count);
 }
 
-bool app_windows_find(struct app_windows* windows, struct app_window* window) {
-  for (int i = 0; i < windows->num_windows; i++) {
+static bool app_windows_find(struct app_windows* windows, struct app_window* window) {
+  for (uint32_t i = 0; i < windows->num_windows; i++) {
     if (windows->windows[i].wid == window->wid
         && windows->windows[i].sid == window->sid) {
       return true;
@@ -75,8 +75,8 @@ bool app_windows_find(struct app_windows* windows, struct app_window* window) {
   return false;
 }
 
-struct app_window* app_windows_find_by_wid(struct app_windows* windows, uint32_t wid) {
-  for (int i = 0; i < windows->num_windows; i++) {
+static struct app_window* app_windows_find_by_wid(struct app_windows* windows, uint32_t wid) {
+  for (uint32_t i = 0; i < windows->num_windows; i++) {
     if (windows->windows[i].wid == wid) return &windows->windows[i];
   }
   return NULL;
@@ -309,11 +309,11 @@ static void space_handler(uint32_t event, void* data, size_t data_length, void* 
   update_all_spaces(&g_windows, event == 1401);
 }
 
-void forced_space_windows_event() {
+void forced_space_windows_event(void) {
   if (g_space_window_events) update_all_spaces(&g_windows, false);
 }
 
-void begin_receiving_space_window_events() {
+void begin_receiving_space_window_events(void) {
   if (!g_space_window_events) {
     SLSRegisterNotifyProc(window_spawn_handler,
                           1325,

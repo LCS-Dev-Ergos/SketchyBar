@@ -41,7 +41,7 @@ static CVReturn animation_frame_callback(CVDisplayLinkRef display_link, const CV
   return kCVReturnSuccess;
 }
 
-struct animation* animation_create() {
+struct animation* animation_create(void) {
   struct animation* animation = malloc(sizeof(struct animation));
   memset(animation, 0, sizeof(struct animation));
 
@@ -124,7 +124,7 @@ static bool animation_update(struct animation* animation, uint64_t time, uint64_
   bool needs_update = animation->update_function(animation->target, value);
 
   bool found_item = false;
-  for (int i = 0; i < g_bar_manager.bar_item_count; i++) {
+  for (uint32_t i = 0; i < g_bar_manager.bar_item_count; i++) {
     if (needs_update
         && (animation->target >= (void*)g_bar_manager.bar_items[i])
         && (animation->target < ((void*)g_bar_manager.bar_items[i]
@@ -177,7 +177,7 @@ void animator_destroy_display_link(struct animator* animator) {
 }
 
 void animator_lock(struct animator* animator) {
-  for (int i = 0; i < animator->animation_count; i++) {
+  for (uint32_t i = 0; i < animator->animation_count; i++) {
      animation_lock(animator->animations[i]);
   }
 }
@@ -221,7 +221,7 @@ static void animator_remove(struct animator* animator, struct animation* animati
   } else {
     struct animation* tmp[animator->animation_count - 1];
     int count = 0;
-    for (int i = 0; i < animator->animation_count; i++) {
+    for (uint32_t i = 0; i < animator->animation_count; i++) {
       if (animator->animations[i] == animation) continue;
       tmp[count++] = animator->animations[i];
     }
@@ -247,7 +247,7 @@ void animator_cancel_locked(struct animator* animator, void* target, animator_fu
   memset(remove, 0, animator->animation_count);
   uint32_t remove_count = 0;
 
-  for (int i = 0; i < animator->animation_count; i++) {
+  for (uint32_t i = 0; i < animator->animation_count; i++) {
     struct animation* animation = animator->animations[i];
     if (animation->locked
         && animation->target == target
@@ -268,7 +268,7 @@ bool animator_cancel(struct animator* animator, void* target, animator_function*
   memset(remove, 0, animator->animation_count);
   uint32_t remove_count = 0;
 
-  for (int i = 0; i < animator->animation_count; i++) {
+  for (uint32_t i = 0; i < animator->animation_count; i++) {
     struct animation* animation = animator->animations[i];
     if (animation->target == target
         && animation->update_function == function) {
@@ -330,7 +330,7 @@ bool animator_update(struct animator* animator, uint64_t time) {
 void animator_destroy(struct animator* animator) {
   animator_destroy_display_link(animator);
 
-  for (int i = 0; i < animator->animation_count; i++) {
+  for (uint32_t i = 0; i < animator->animation_count; i++) {
     animation_destroy(animator->animations[i]);
   }
 

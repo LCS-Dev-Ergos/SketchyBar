@@ -102,7 +102,7 @@ static void text_destroy_line(struct text* text) {
   text->line.line = NULL;
 }
 
-bool text_set_max_chars(struct text* text, uint32_t max_chars) {
+static bool text_set_max_chars(struct text* text, uint32_t max_chars) {
   if (text->max_chars == max_chars) return false;
   text->max_chars = max_chars;
   text_set_string(text, text->string, true);
@@ -202,7 +202,7 @@ static bool text_set_width(struct text* text, int width) {
     return prev != text->has_const_width;
   }
 
-  if (text->custom_width == width && text->has_const_width) return false;
+  if (text->custom_width == (uint32_t)width && text->has_const_width) return false;
   text->custom_width = width;
   text->has_const_width = true;
   return true;
@@ -276,7 +276,7 @@ void text_calculate_bounds(struct text* text, uint32_t x, uint32_t y) {
   }
 }
 
-bool text_set_scroll(struct text* text, float scroll) {
+static bool text_set_scroll(struct text* text, float scroll) {
   if (text->scroll == scroll) return false;
   text->scroll = scroll;
   return true;

@@ -106,7 +106,7 @@ static bool background_set_yoffset(struct background* background, int offset) {
 }
 ANIMATED(background_set_yoffset, struct background, int)
 
-bool background_set_padding_left(struct background* background, uint32_t pad) {
+bool background_set_padding_left(struct background* background, int pad) {
   if (background->padding_left == pad) return false;
   background->padding_left = pad;
   return true;
@@ -116,7 +116,7 @@ bool background_set_padding_left_animated(void* object, int value) {
   return background_set_padding_left(object, value);
 }
 
-bool background_set_padding_right(struct background* background, uint32_t pad) {
+bool background_set_padding_right(struct background* background, int pad) {
   if (background->padding_right == pad) return false;
   background->padding_right = pad;
   return true;

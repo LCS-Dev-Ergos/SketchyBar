@@ -1,4 +1,5 @@
 #pragma once
+#include <CoreFoundation/CoreFoundation.h>
 #include <bootstrap.h>
 #include <mach/mach.h>
 #include <mach/message.h>
@@ -31,6 +32,8 @@ struct mach_server {
   mach_handler* handler;
   void (*drained)(void);
 };
+
+void mach_message_callback(CFMachPortRef port, void* message, CFIndex size, void* context);
 
 // Calls the handler for each message and drained, which may be NULL, once no
 // further message waits.

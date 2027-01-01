@@ -12,7 +12,7 @@
 #include "app_windows.h"
 #include "window.h"
 
-struct bar_item* bar_item_create() {
+struct bar_item* bar_item_create(void) {
   struct bar_item* bar_item = malloc(sizeof(struct bar_item));
   memset(bar_item, 0, sizeof(struct bar_item));
   return bar_item;
@@ -177,7 +177,7 @@ bool bar_item_update(struct bar_item* bar_item, char* sender, bool forced, struc
       if (!env_vars)
         env_vars = &bar_item->signal_args.env_vars;
       else {
-        for (int i = 0; i < bar_item->signal_args.env_vars.count; i++) {
+        for (uint32_t i = 0; i < bar_item->signal_args.env_vars.count; i++) {
           env_vars_set(env_vars,
                        string_copy(bar_item->signal_args.env_vars.vars[i]->key),
                        string_copy(bar_item->signal_args.env_vars.vars[i]->value));
@@ -278,7 +278,7 @@ void bar_item_on_click(struct bar_item* bar_item, uint32_t type, uint32_t mouse_
   }
 
   if (bar_item->click_script && strlen(bar_item->click_script) > 0) {
-    for (int i = 0; i < bar_item->signal_args.env_vars.count; i++) {
+    for (uint32_t i = 0; i < bar_item->signal_args.env_vars.count; i++) {
       env_vars_set(&env_vars,
                    string_copy(bar_item->signal_args.env_vars.vars[i]->key),
                    string_copy(bar_item->signal_args.env_vars.vars[i]->value));
@@ -364,7 +364,7 @@ ANIMATED(bar_item_set_yoffset, struct bar_item, int)
 static bool bar_item_set_blur_radius(struct bar_item* bar_item, uint32_t radius) {
   if (bar_item->blur_radius == radius) return false;
   bar_item->blur_radius = radius;
-  for (int i = 0; i < bar_item->num_windows; i++) {
+  for (uint32_t i = 0; i < bar_item->num_windows; i++) {
     if (!bar_item->windows[i]) continue;
     window_set_blur_radius(bar_item->windows[i], radius);
   }
@@ -378,7 +378,7 @@ static bool bar_item_set_width(struct bar_item* bar_item, int width) {
     bar_item->has_const_width = false;
     return prev != bar_item->has_const_width;
   }
-  if (bar_item->custom_width == width && bar_item->has_const_width)
+  if (bar_item->custom_width == (uint32_t)width && bar_item->has_const_width)
     return false;
 
   bar_item->custom_width = width;
@@ -884,7 +884,7 @@ void bar_item_destroy(struct bar_item* bar_item, bool free_memory) {
   popup_destroy(&bar_item->popup);
   background_destroy(&bar_item->background);
 
-  for (int j = 1; j <= bar_item->num_windows; j++) {
+  for (uint32_t j = 1; j <= bar_item->num_windows; j++) {
     bar_item_remove_window(bar_item, j);
   }
   if (bar_item->windows) free(bar_item->windows);
@@ -1006,7 +1006,7 @@ void bar_item_serialize(struct bar_item* bar_item, FILE* rsp) {
 
   fprintf(rsp, "\t\"bounding_rects\": {\n");
   int counter = 0;
-  for (int i = 0; i < bar_item->num_windows; i++) {
+  for (uint32_t i = 0; i < bar_item->num_windows; i++) {
     if (!bar_item->windows[i]) continue;
     if (counter++ > 0) fprintf(rsp, ",\n");
     fprintf(rsp, "\t\t\"display-%d\": {\n"
@@ -1208,7 +1208,7 @@ void bar_item_parse_set_message(struct bar_item* bar_item, char* message, FILE* 
     uint32_t count;
     char** list = token_split(token, ',', &count);
     if (list && count > 0) {
-      for (int i = 0; i < count; i++) {
+      for (uint32_t i = 0; i < count; i++) {
         bar_item_append_associated_space(bar_item,
                                          space_bit(strtoul(list[i], NULL, 0)));
       }
@@ -1252,7 +1252,7 @@ void bar_item_parse_set_message(struct bar_item* bar_item, char* message, FILE* 
     bar_item->shadow = evaluate_boolean_state(get_token(&message),
                                               bar_item->shadow    );
     if (prev != bar_item->shadow) {
-      for (int i = 1; i <= bar_item->num_windows; i++) {
+      for (uint32_t i = 1; i <= bar_item->num_windows; i++) {
         bar_item_remove_window(bar_item, i);
       }
       needs_refresh = true;

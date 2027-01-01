@@ -8,11 +8,11 @@
 - (void)addCustomObserver:(NSString *)name;
 @end
 
-float workspace_get_scale() {
+float workspace_get_scale(void) {
   @autoreleasepool {
     float scale = 1.f;
     NSArray* screens = [NSScreen screens];
-    for (int i = 0; i < [screens count]; i++) {
+    for (NSUInteger i = 0; i < [screens count]; i++) {
       NSScreen* screen = screens[i];
       float screen_scale = [screen backingScaleFactor]; 
       if (screen_scale > scale) scale = screen_scale;
@@ -63,7 +63,7 @@ int workspace_display_notch_height(uint32_t did)
   return height;
 }
 
-void forced_front_app_event() {
+void forced_front_app_event(void) {
   @autoreleasepool {
     NSString* name = [[[NSWorkspace sharedWorkspace] frontmostApplication] localizedName];
     if (name) {

@@ -8,7 +8,7 @@
 
 extern struct bar_manager g_bar_manager;
 extern int64_t g_disable_capture;
-extern CGError (* SBSLSTransactionAddPostDecodeAction)(CFTypeRef, void (^)());
+extern CGError (* SBSLSTransactionAddPostDecodeAction)(CFTypeRef, void (^)(void));
 
 int g_space = 0;
 
@@ -32,13 +32,13 @@ void window_init(struct window* window) {
   window->deferred_update = NULL;
 }
 
-static CFTypeRef window_create_region(struct window* window, CGRect frame) {
+static CFTypeRef window_create_region(CGRect frame) {
   CFTypeRef frame_region = NULL;
   CGSNewRegionWithRect(&frame, &frame_region);
   return frame_region;
 }
 
-struct window* window_create() {
+struct window* window_create(void) {
   struct window* window = malloc(sizeof(struct window));
   memset(window, 0, sizeof(struct window));
   window_init(window);
@@ -76,7 +76,7 @@ void window_open(struct window* window, CGRect frame) {
   if (!reused_window) {
     // Stays 0 when WindowServer refuses the window.
     uint32_t id = 0;
-    CFTypeRef frame_region = window_create_region(window, frame);
+    CFTypeRef frame_region = window_create_region(frame);
     CFTypeRef empty_region = CGRegionCreateEmptyRegion();
     SLSNewWindowWithOpaqueShapeAndContext(g_connection,
                                           kCGBackingStoreBuffered,
@@ -179,7 +179,7 @@ void window_flush(struct window* window) {
   surface_flush(window->surface);
 }
 
-void windows_freeze() {
+void windows_freeze(void) {
   if (g_transaction) return;
 
   if (__builtin_available(macOS 26.0, *)) { }
@@ -188,7 +188,7 @@ void windows_freeze() {
   g_transaction = SLSTransactionCreate(g_connection);
 }
 
-void windows_unfreeze() {
+void windows_unfreeze(void) {
   if (g_transaction) {
     SLSTransactionCommit(g_transaction, 0x0);
     CFRelease(g_transaction);
@@ -237,7 +237,7 @@ void window_move(struct window* window, CGPoint point) {
 }
 
 static void window_defer_update(struct window_deferred_update* update) {
-  void (^block)() = ^{
+  void (^block)(void) = ^{
     struct window* window = update->window;
     if (window) {
       if (--window->refc == 0) {
@@ -278,7 +278,7 @@ bool window_apply_frame(struct window* window, bool forced) {
   if (!window->surface) return false;
   if (window->needs_resize || forced) {
     windows_freeze();
-    CFTypeRef frame_region = window_create_region(window, window->frame);
+    CFTypeRef frame_region = window_create_region(window->frame);
     if (__builtin_available(macOS 26.0, *)) {
       SLSTransactionSetWindowShape(g_transaction, window->id,
                                                   window->origin.x,
@@ -421,7 +421,7 @@ CGImageRef window_capture(struct window* window, bool* disabled) {
     if (g_disable_capture < 0) {
       *disabled = true;
       return NULL;
-    } else if (time - g_disable_capture > (1ULL << 30)) {
+    } else if (time - g_disable_capture > (1LL << 30)) {
       g_disable_capture = 0;
     } else {
       *disabled = true;

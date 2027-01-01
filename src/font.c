@@ -209,7 +209,7 @@ bool font_set_typographical_width(struct font* font, bool typographical_width) {
   return true;
 }
 
-bool font_set_features(struct font* font, char* features) {
+static bool font_set_features(struct font* font, char* features) {
   if (!features) return false;
   if (font->features && string_equals(font->features, features)) {
     free(features);

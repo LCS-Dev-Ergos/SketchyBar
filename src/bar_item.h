@@ -102,7 +102,7 @@ struct bar_item {
   mach_port_t event_port;
 };
 
-struct bar_item* bar_item_create();
+struct bar_item* bar_item_create(void);
 void bar_item_inherit_from_item(struct bar_item* bar_item, struct bar_item* ancestor);
 void bar_item_init(struct bar_item* bar_item, struct bar_item* default_item);
 void bar_item_serialize(struct bar_item* bar_item, FILE* rsp);

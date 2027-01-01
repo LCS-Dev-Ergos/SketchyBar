@@ -29,7 +29,7 @@ struct window {
   struct surface* surface;
 };
 
-struct window* window_create();
+struct window* window_create(void);
 void window_destroy(struct window* window);
 
 void window_init(struct window* window);
@@ -52,5 +52,5 @@ void window_assign_mouse_tracking_area(struct window* window, CGRect rect);
 
 CGImageRef window_capture(struct window* window, bool* disabled);
 
-void windows_freeze();
-void windows_unfreeze();
+void windows_freeze(void);
+void windows_unfreeze(void);

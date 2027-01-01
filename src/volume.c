@@ -99,7 +99,7 @@ static AudioObjectID default_output_device(void) {
 }
 
 static void volume_select_device(AudioObjectID id) {
-  for (int i = 0; g_audio_id && i < DEVICE_ADDRESS_COUNT; i++) {
+  for (uint32_t i = 0; g_audio_id && i < DEVICE_ADDRESS_COUNT; i++) {
     AudioObjectRemovePropertyListener(g_audio_id,
                                       kDeviceAddresses[i],
                                       &handler,
@@ -107,7 +107,7 @@ static void volume_select_device(AudioObjectID id) {
   }
 
   g_audio_id = id;
-  for (int i = 0; i < DEVICE_ADDRESS_COUNT; i++) {
+  for (uint32_t i = 0; i < DEVICE_ADDRESS_COUNT; i++) {
     AudioObjectAddPropertyListener(id, kDeviceAddresses[i], &handler, NULL);
   }
 }
@@ -120,12 +120,12 @@ static OSStatus device_changed(AudioObjectID id, uint32_t address_count, const A
   return KERN_SUCCESS;
 }
 
-void forced_volume_event() {
+void forced_volume_event(void) {
   g_last_volume = -1.f;
   volume_update(device_get_volume(g_audio_id));
 }
 
-void begin_receiving_volume_events() {
+void begin_receiving_volume_events(void) {
   if (g_volume_events) return;
   g_volume_events = true;
 

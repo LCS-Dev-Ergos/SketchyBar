@@ -124,7 +124,7 @@ void graph_serialize(struct graph* graph, char* indent, FILE* rsp) {
                  indent, graph->rtl_override == GRAPH_RTL_AUTO ? "auto" : rtl,
                  indent);
     int counter = 0;
-    for (int i = 0; i < graph->width; i++) {
+    for (uint32_t i = 0; i < graph->width; i++) {
       if (counter++ > 0) fprintf(rsp, ",\n");
       fprintf(rsp, "%s\t\"%f\"", indent, graph->y[i]);
     }

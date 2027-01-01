@@ -128,7 +128,7 @@ struct animation {
   struct animation* previous;
 };
 
-struct animation* animation_create();
+struct animation* animation_create(void);
 void animation_setup(struct animation* animation, void* target, animator_function* update_function, int initial_value, int final_value, uint32_t duration, char interp_function);
 
 struct animator {

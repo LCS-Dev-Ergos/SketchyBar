@@ -7,7 +7,7 @@ static struct bar_item* group_get_first_member(struct group* group, struct bar* 
   int min = INT32_MAX;
   struct bar_item* first_item = NULL;
 
-  for (int i = 1; i < group->num_members; i++) {
+  for (uint32_t i = 1; i < group->num_members; i++) {
     struct bar_item* member = group->members[i];
     if (bar_draws_item(bar, member)) {
       struct window* window = bar_item_get_window(member, bar->adid);
@@ -27,7 +27,7 @@ static struct bar_item* group_get_last_member(struct group* group, struct bar* b
   int max = INT32_MIN;
   struct bar_item* last_item = NULL;
 
-  for (int i = 1; i < group->num_members; i++) {
+  for (uint32_t i = 1; i < group->num_members; i++) {
     struct bar_item* member = group->members[i];
     if (bar_draws_item(bar, member)) {
       struct window* window = bar_item_get_window(member, bar->adid);
@@ -41,7 +41,7 @@ static struct bar_item* group_get_last_member(struct group* group, struct bar* b
   return last_item;
 }
 
-struct group* group_create() {
+struct group* group_create(void) {
   struct group* group = malloc(sizeof(struct group));
   memset(group, 0, sizeof(struct group));
   return group;
@@ -52,7 +52,7 @@ void group_init(struct group* group) {
   group->members = NULL;
 }
 
-bool group_is_item_member(struct group* group, struct bar_item* item) {
+static bool group_is_item_member(struct group* group, struct bar_item* item) {
   for (uint32_t i = 0; i < group->num_members; i++) {
     if (group->members[i] == item) return true;
   }
@@ -62,7 +62,7 @@ bool group_is_item_member(struct group* group, struct bar_item* item) {
 void group_add_member(struct group* group, struct bar_item* item) {
   if (group_is_item_member(group, item)) return;
   if (item->group && item->group->members && item->group->members[0] == item) {
-    for (int i = 1; i < item->group->num_members; i++) {
+    for (uint32_t i = 1; i < item->group->num_members; i++) {
       group_add_member(group, item->group->members[i]);
     }
   } else {
@@ -74,7 +74,7 @@ void group_add_member(struct group* group, struct bar_item* item) {
   }
 }
 
-uint32_t group_get_length(struct group* group, struct bar* bar) {
+uint32_t group_get_length(struct group* group) {
   int len = group->last_window->origin.x
             + group->last_window->frame.size.width
             + group->last_item->background.padding_right
@@ -88,7 +88,7 @@ void group_remove_member(struct group* group, struct bar_item* bar_item) {
   if (!group_is_item_member(group, bar_item)) return;
   struct bar_item* tmp[group->num_members - 1];
   int count = 0;
-  for (int i = 0; i < group->num_members; i++) {
+  for (uint32_t i = 0; i < group->num_members; i++) {
     if (group->members[i] == bar_item) continue;
     tmp[count++] = group->members[i];
   }
@@ -99,7 +99,7 @@ void group_remove_member(struct group* group, struct bar_item* bar_item) {
 }
 
 void group_destroy(struct group* group) {
-  for (int i = 0; i < group->num_members; i++) {
+  for (uint32_t i = 0; i < group->num_members; i++) {
     group->members[i]->group = NULL;
   }
   if (group->members) free(group->members);
@@ -118,7 +118,7 @@ void group_calculate_bounds(struct group* group, struct bar* bar, uint32_t y) {
     return;
   }
 
-  uint32_t group_length = group_get_length(group, bar);
+  uint32_t group_length = group_get_length(group);
   CGPoint shadow_offsets = bar_item_calculate_shadow_offsets(group->members[0]);
   
 
@@ -133,13 +133,13 @@ void group_calculate_bounds(struct group* group, struct bar* bar, uint32_t y) {
   background_calculate_bounds(&group->members[0]->background,
                               max(shadow_offsets.x, 0),
                               y + group->members[0]->y_offset,
-                              group_get_length(group, bar),
+                              group_get_length(group),
                               group->members[0]->background.bounds.size.height);
 }
 
 void group_serialize(struct group* group, char* indent, FILE* rsp) {
     int counter = 0;
-    for (int i = 1; i < group->num_members; i++) {
+    for (uint32_t i = 1; i < group->num_members; i++) {
       if (!group->members[i]) continue;
       if (counter++ > 0) fprintf(rsp, ",\n");
       char* escaped_name = escape_string(group->members[i]->name);

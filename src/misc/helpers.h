@@ -23,7 +23,7 @@ struct notification {
   char* info;
 };
 
-static inline struct notification* notification_create() {
+static inline struct notification* notification_create(void) {
   struct notification* notification = malloc(sizeof(struct notification));
   memset(notification, 0, sizeof(struct notification));
   return notification;
