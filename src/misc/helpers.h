@@ -2,23 +2,17 @@
 #include <CoreFoundation/CoreFoundation.h>
 #include <CoreGraphics/CoreGraphics.h>
 #include <ApplicationServices/ApplicationServices.h>
-#include <sys/stat.h>
 #include <time.h>
 #include "env_vars.h"
 #include "defines.h"
 #include "extern.h"
+#include "files.h"
+#include "macros.h"
+#include "strings.h"
+#include "token.h"
 #include "../script.h"
 
-#define array_count(a) (sizeof((a)) / sizeof(*(a)))
-#define max(a, b) ((a) > (b) ? (a) : (b))
-#define min(a, b) ((a) < (b) ? (a) : (b))
-#define clamp(x, l, u) (min(max(x, l), u))
-
 #define MAXLEN 512
-
-// Numbers are parsed from a copy on the main thread's stack; a token can be as
-// long as the message, a number never needs more.
-#define NUMBER_TOKEN_SIZE 64
 
 extern int g_connection;
 
@@ -31,11 +25,6 @@ struct signal_args {
 static CGPoint g_nirvana = {-9999, -9999};
 
 static double deg_to_rad = 2.* M_PI / 360.;
-
-struct token {
-  char *text;
-  unsigned int length;
-};
 
 struct notification {
   char* name;
@@ -79,42 +68,6 @@ static inline double function_circ(double x) {
     return sqrt(1.f - powf(x - 1.f, 2.f));
 }
 
-static inline char* format_bool(bool b) {
-  return b ? "on" : "off";
-}
-
-static inline char* escape_string(char* string) {
-  if (!string) return NULL;
-  size_t len = strlen(string);
-  char* buffer = malloc(6*len + 1);
-  size_t cursor = 0;
-  const char* hex = "0123456789abcdef";
-  for (size_t i = 0; i < len; i++) {
-    unsigned char c = (unsigned char)string[i];
-    if (c == '"' || c == '\\') {
-      buffer[cursor++] = '\\';
-      buffer[cursor++] = c;
-    }
-    else if (c == '\n') {
-      buffer[cursor++] = '\\';
-      buffer[cursor++] = 'n';
-    }
-    else if (c < 0x20) {
-      buffer[cursor++] = '\\';
-      buffer[cursor++] = 'u';
-      buffer[cursor++] = '0';
-      buffer[cursor++] = '0';
-      buffer[cursor++] = hex[c >> 4];
-      buffer[cursor++] = hex[c & 0xf];
-    }
-    else {
-      buffer[cursor++] = c;
-    }
-  }
-  buffer[cursor] = '\0';
-  return buffer;
-}
-
 __attribute__((format(printf, 2, 3)))
 static inline void respond(FILE* rsp, char* response, ...) {
   time_t t = time(NULL);
@@ -137,47 +90,8 @@ static inline void respond(FILE* rsp, char* response, ...) {
   va_end(args_stdout);
 }
 
-static inline struct key_value_pair get_key_value_pair(char *token, char split) {
-  struct key_value_pair key_value_pair;
-  key_value_pair.key = token;
-
-  while (*token) {
-    if (token[0] == split) break;
-    ++token;
-  }
-
-  if (*token != split) {
-    key_value_pair.key = NULL;
-    key_value_pair.value = NULL;
-  } else if (token[1]) {
-    *token = '\0';
-    key_value_pair.value = token + 1;
-  } else {
-    *token = '\0';
-    key_value_pair.value = NULL;
-  }
-
-  return key_value_pair;
-}
-
-static inline void pack_key_value_pair(char* cursor, struct key_value_pair* key_value_pair) {
-  uint32_t key_len = strlen(key_value_pair->key);
-  uint32_t val_len = key_value_pair->value ? strlen(key_value_pair->value) : 0;
-  memcpy(cursor, key_value_pair->key, key_len);
-  cursor += key_len;
-  *cursor++ = '\0';
-  if (val_len) memcpy(cursor, key_value_pair->value, val_len);
-  cursor += val_len;
-  *cursor++ = '\0';
-  *cursor++ = '\0';
-}
-
 static inline bool is_root(void) {
   return getuid() == 0 || geteuid() == 0;
-}
-
-static inline bool string_equals(const char *a, const char *b) {
-  return a && b && strcmp(a, b) == 0;
 }
 
 static inline char* get_type_description(uint32_t type, uint32_t mouse_button_code) {
@@ -214,99 +128,6 @@ static inline char* get_modifier_description(uint32_t modifier) {
     }
 
     return description[0] ? description : "none";
-}
-
-static inline char** token_split(struct token token, char split, uint32_t* count) {
-  if (!token.text || token.length == 0) return NULL;
-  char** list = NULL;
-  *count = 0;
-
-  int prev = -1;
-  for (int i = 0; i < token.length + 1; i++) {
-    if (token.text[i] == split || token.text[i] == '\0') {
-      list = realloc(list, sizeof(char*) * ++*count);
-      token.text[i] = '\0';
-      list[*count - 1] = &token.text[prev + 1];
-      prev = i;
-    }
-  }
-  return list;
-}
-
-static inline bool token_equals(struct token token, char *match) {
-  char *at = match;
-  for (int i = 0; i < token.length; ++i, ++at) {
-    if ((*at == 0) || (token.text[i] != *at)) {
-      return false;
-    }
-  }
-  return *at == 0;
-}
-
-static inline char *token_to_string(struct token token) {
-  char *result = malloc(token.length + 1);
-  if (!result) return NULL;
-
-  memcpy(result, token.text, token.length);
-  result[token.length] = '\0';
-  return result;
-}
-
-static inline uint32_t token_to_uint32t(struct token token) {
-  char buffer[NUMBER_TOKEN_SIZE];
-  uint32_t length = min(token.length, NUMBER_TOKEN_SIZE - 1);
-  memcpy(buffer, token.text, length);
-  buffer[length] = '\0';
-  return strtoul(buffer, NULL, 0);
-}
-
-static inline int token_to_int(struct token token) {
-  char buffer[NUMBER_TOKEN_SIZE];
-  uint32_t length = min(token.length, NUMBER_TOKEN_SIZE - 1);
-  memcpy(buffer, token.text, length);
-  buffer[length] = '\0';
-  return (int) strtol(buffer, NULL, 0);
-}
-
-static inline float token_to_float(struct token token) {
-  char buffer[NUMBER_TOKEN_SIZE];
-  uint32_t length = min(token.length, NUMBER_TOKEN_SIZE - 1);
-  memcpy(buffer, token.text, length);
-  buffer[length] = '\0';
-  return strtof(buffer, NULL);
-}
-
-static inline struct token get_token(char **message) {
-  struct token token;
-
-  token.text = *message;
-  while (**message) {
-    ++(*message);
-  }
-  token.length = *message - token.text;
-
-  if ((*message)[0] == '\0' && (*message)[1] != '\0') {
-    ++(*message);
-  } else {
-    // NOTE(koekeishiya): don't go past the null-terminator
-  }
-
-  return token;
-}
-
-static inline bool evaluate_boolean_state(struct token state, bool previous_state) {
-  if (token_equals(state, ARGUMENT_COMMON_VAL_ON)
-      || token_equals(state, ARGUMENT_COMMON_VAL_YES)
-      || token_equals(state, ARGUMENT_COMMON_VAL_TRUE)
-      || token_equals(state, ARGUMENT_COMMON_VAL_ONE)
-      || token_equals(state, ARGUMENT_COMMON_VAL_NOT_OFF)
-      || token_equals(state, ARGUMENT_COMMON_VAL_NOT_NO)
-      || token_equals(state, ARGUMENT_COMMON_VAL_NOT_FALSE)
-      || token_equals(state, ARGUMENT_COMMON_VAL_NOT_ZERO) )
-    return true;
-  else if (token_equals(state, ARGUMENT_COMMON_VAL_TOGGLE))
-    return !previous_state;
-  else return false;
 }
 
 static inline uint32_t get_set_bit_position(uint32_t mask) {
@@ -351,70 +172,6 @@ static inline CFArrayRef cfarray_of_cfnumbers(void *values, size_t size, int cou
   }
 
   return result;
-}
-
-static inline char *cfstring_copy(CFStringRef string) {
-  CFIndex num_bytes = CFStringGetMaximumSizeForEncoding(CFStringGetLength(string), kCFStringEncodingUTF8);
-  char *result = malloc(num_bytes + 1);
-  if (!result) return NULL;
-
-  if (!CFStringGetCString(string, result, num_bytes + 1, kCFStringEncodingUTF8)) {
-    free(result);
-    result = NULL;
-  }
-
-  return result;
-}
-
-static inline char *string_copy(char *s) {
-  int length = strlen(s);
-  char *result = malloc(length + 1);
-  if (!result) return NULL;
-
-  memcpy(result, s, length);
-  result[length] = '\0';
-  return result;
-}
-
-static inline char* resolve_path(char* path) {
-  if (!path) return NULL;
-
-  if (path[0] == '~') {
-    char* home = getenv("HOME");
-    char buf[512];
-    snprintf(buf, sizeof(buf), "%s%s", home, &path[1]);
-    free(path);
-    return string_copy(buf);
-  }
-  return path;
-}
-
-static inline bool file_exists(char *filename) {
-  struct stat buffer;
-
-  if (stat(filename, &buffer) != 0) {
-    return false;
-  }
-
-  if (buffer.st_mode & S_IFDIR) {
-    return false;
-  }
-
-  return true;
-}
-
-static inline bool ensure_executable_permission(char *filename) {
-  struct stat buffer;
-
-  if (stat(filename, &buffer) != 0) {
-    return false;
-  }
-
-  bool is_executable = buffer.st_mode & S_IXUSR;
-  if (!is_executable && chmod(filename, S_IXUSR | buffer.st_mode) != 0) {
-    return false;
-  }
-  return true;
 }
 
 static inline int mission_control_index(uint64_t sid) {
