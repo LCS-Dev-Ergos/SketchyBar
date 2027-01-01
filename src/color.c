@@ -23,26 +23,31 @@ bool color_set_hex(struct color* color, uint32_t hex) {
   color->b = clamp(((hex >> 0) & 0xff) / 255.f, 0.f, 1.f);
   return color_update_hex(color);
 }
+ANIMATED(color_set_hex, struct color, uint32_t)
 
 bool color_set_alpha(struct color* color, float alpha) {
   color->a = clamp(alpha, 0.f, 1.f);
   return color_update_hex(color);
 }
+ANIMATED_FLOAT(color_set_alpha, struct color)
 
 bool color_set_r(struct color* color, float red) {
   color->r = clamp(red, 0.f, 1.f);
   return color_update_hex(color);
 }
+ANIMATED_FLOAT(color_set_r, struct color)
 
 bool color_set_g(struct color* color, float green) {
   color->g = clamp(green, 0.f, 1.f);
   return color_update_hex(color);
 }
+ANIMATED_FLOAT(color_set_g, struct color)
 
 bool color_set_b(struct color* color, float blue) {
   color->b = clamp(blue, 0.f, 1.f);
   return color_update_hex(color);
 }
+ANIMATED_FLOAT(color_set_b, struct color)
 
 bool color_parse_sub_domain(struct color* color, FILE* rsp, struct token property, char* message) {
   bool needs_refresh = false;
@@ -77,7 +82,7 @@ bool color_parse_sub_domain(struct color* color, FILE* rsp, struct token propert
                   color->b,
                   token_to_float(get_token(&message)));
   } else {
-    respond(rsp, "[?] Color: Invalid property '%s'\n", property);
+    respond(rsp, "[?] Color: Invalid property '%s'\n", property.text);
   }
 
   return needs_refresh;

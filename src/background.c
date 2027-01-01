@@ -33,6 +33,7 @@ bool background_set_height(struct background* background, uint32_t height) {
   background->overrides_height = height != 0;
   return true;
 }
+ANIMATED(background_set_height, struct background, uint32_t)
 
 static void background_reset_clip(struct background* background) {
   for (uint32_t i = 0; i < background->num_clips; i++)
@@ -60,6 +61,7 @@ bool background_set_color(struct background* background, uint32_t color) {
   bool changed = background_set_enabled(background, true);
   return color_set_hex(&background->color, color) || changed;
 }
+ANIMATED(background_set_color, struct background, uint32_t)
 
 static bool background_set_clip(struct background* background, float clip) {
   if (background->clip == clip) return false;
@@ -69,34 +71,40 @@ static bool background_set_clip(struct background* background, float clip) {
   if (clip > 0.f) background_set_enabled(background, true);
   return true;
 }
+ANIMATED_FLOAT(background_set_clip, struct background)
 
 static bool background_set_border_color(struct background* background, uint32_t color) {
   return color_set_hex(&background->border_color, color);
 }
+ANIMATED(background_set_border_color, struct background, uint32_t)
 
 static bool background_set_border_width(struct background* background, uint32_t border_width) {
   if (background->border_width == border_width) return false;
   background->border_width = border_width;
   return true;
 }
+ANIMATED(background_set_border_width, struct background, uint32_t)
 
 static bool background_set_corner_radius(struct background* background, uint32_t corner_radius) {
   if (background->corner_radius == corner_radius) return false;
   background->corner_radius = corner_radius;
   return true;
 }
+ANIMATED(background_set_corner_radius, struct background, uint32_t)
 
 static bool background_set_xoffset(struct background* background, int offset) {
   if (background->x_offset == offset) return false;
   background->x_offset = offset;
   return true;
 }
+ANIMATED(background_set_xoffset, struct background, int)
 
 static bool background_set_yoffset(struct background* background, int offset) {
   if (background->y_offset == offset) return false;
   background->y_offset = offset;
   return true;
 }
+ANIMATED(background_set_yoffset, struct background, int)
 
 bool background_set_padding_left(struct background* background, uint32_t pad) {
   if (background->padding_left == pad) return false;
@@ -104,10 +112,18 @@ bool background_set_padding_left(struct background* background, uint32_t pad) {
   return true;
 }
 
+bool background_set_padding_left_animated(void* object, int value) {
+  return background_set_padding_left(object, value);
+}
+
 bool background_set_padding_right(struct background* background, uint32_t pad) {
   if (background->padding_right == pad) return false;
   background->padding_right = pad;
   return true;
+}
+
+bool background_set_padding_right_animated(void* object, int value) {
+  return background_set_padding_right(object, value);
 }
 
 bool background_clip_needs_update(struct background* background, struct bar* bar) {

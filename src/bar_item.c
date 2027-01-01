@@ -359,6 +359,7 @@ static bool bar_item_set_yoffset(struct bar_item* bar_item, int offset) {
   bar_item->y_offset = offset;
   return true;
 }
+ANIMATED(bar_item_set_yoffset, struct bar_item, int)
 
 static bool bar_item_set_blur_radius(struct bar_item* bar_item, uint32_t radius) {
   if (bar_item->blur_radius == radius) return false;
@@ -369,6 +370,7 @@ static bool bar_item_set_blur_radius(struct bar_item* bar_item, uint32_t radius)
   }
   return true;
 }
+ANIMATED(bar_item_set_blur_radius, struct bar_item, uint32_t)
 
 static bool bar_item_set_width(struct bar_item* bar_item, int width) {
   if (width < 0) {
@@ -383,6 +385,7 @@ static bool bar_item_set_width(struct bar_item* bar_item, int width) {
   bar_item->has_const_width = true;
   return true;
 }
+ANIMATED(bar_item_set_width, struct bar_item, int)
 
 static void bar_item_set_event_port(struct bar_item* bar_item, char* bs_name) {
   mach_port_t port = mach_get_bs_port(bs_name);
@@ -1150,7 +1153,7 @@ void bar_item_parse_set_message(struct bar_item* bar_item, char* message, FILE* 
       struct animation* animation = animation_create();
       animation_setup(animation,
                       bar_item,
-                      (bool (*)(void*, int))&bar_item_set_width,
+                      bar_item_set_width_animated,
                       bar_item->custom_width,
                       -1,
                       0,

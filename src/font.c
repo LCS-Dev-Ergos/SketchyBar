@@ -191,6 +191,7 @@ bool font_set_size(struct font* font, float size) {
 
   return true;
 }
+ANIMATED_FLOAT(font_set_size, struct font)
 
 bool font_set_typographical_width(struct font* font, bool typographical_width) {
   if (font->typographical_width == typographical_width) return false;

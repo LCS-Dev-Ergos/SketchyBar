@@ -60,7 +60,8 @@ scripts the tests run write only to a temporary directory.
 - `animator_lifetime_tests` destroys the bar manager before the first frame, as
   a reload right after startup does, and checks that each display link is
   released. It then destroys it during an animation, which ASan reported as a
-  use after free. The display link is stubbed, so no display thread starts.
+  use after free. It also animates properties to their end and cancels the
+  animation of a fraction, which ended on a wrong value. The display link is stubbed, so no display thread starts.
 - `message_*_tests` send commands to the daemon's message handlers through
   `tests/message/harness.h`, which links every source but `main` and creates
   no bar, so items never get windows. Without a WindowServer connection every

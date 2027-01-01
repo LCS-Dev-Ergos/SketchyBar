@@ -185,6 +185,7 @@ bool image_set_scale(struct image* image, float scale) {
                             image->size.height * image->scale}};
   return true;
 }
+ANIMATED_FLOAT(image_set_scale, struct image)
 
 bool image_set_corner_radius(struct image* image, uint32_t corner_radius) {
   if (image->corner_radius == corner_radius) return false;
@@ -192,6 +193,7 @@ bool image_set_corner_radius(struct image* image, uint32_t corner_radius) {
   image->corner_radius = corner_radius;
   return true;
 }
+ANIMATED(image_set_corner_radius, struct image, uint32_t)
 
 bool image_set_border_width(struct image* image, float border_width) {
   if (image->border_width == border_width) return false;
@@ -199,10 +201,12 @@ bool image_set_border_width(struct image* image, float border_width) {
   image->border_width = border_width;
   return true;
 }
+ANIMATED_FLOAT(image_set_border_width, struct image)
 
 bool image_set_border_color(struct image* image, uint32_t color) {
   return color_set_hex(&image->border_color, color);
 }
+ANIMATED(image_set_border_color, struct image, uint32_t)
 
 bool image_set_padding_left(struct image* image, int padding_left) {
   if (image->padding_left == padding_left) return false;
@@ -210,6 +214,7 @@ bool image_set_padding_left(struct image* image, int padding_left) {
   image->padding_left = padding_left;
   return true;
 }
+ANIMATED(image_set_padding_left, struct image, int)
 
 bool image_set_padding_right(struct image* image, int padding_right) {
   if (image->padding_right == padding_right) return false;
@@ -217,6 +222,7 @@ bool image_set_padding_right(struct image* image, int padding_right) {
   image->padding_right = padding_right;
   return true;
 }
+ANIMATED(image_set_padding_right, struct image, int)
 
 bool image_set_yoffset(struct image* image, int yoffset) {
   if (image->y_offset == yoffset) return false;
@@ -224,6 +230,7 @@ bool image_set_yoffset(struct image* image, int yoffset) {
   image->y_offset = yoffset;
   return true;
 }
+ANIMATED(image_set_yoffset, struct image, int)
 
 CGSize image_get_size(struct image* image) {
   return (CGSize){ .width = image->bounds.size.width

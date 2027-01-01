@@ -39,6 +39,7 @@ static bool popup_set_blur_radius(struct popup* popup, uint32_t radius) {
   window_set_blur_radius(&popup->window, radius);
   return false;
 }
+ANIMATED(popup_set_blur_radius, struct popup, uint32_t)
 
 static void popup_order_windows(struct popup* popup) {
   int level = popup->topmost
@@ -436,6 +437,7 @@ static bool popup_set_yoffset(struct popup* popup, int y_offset) {
   popup->y_offset = y_offset;
   return true;
 }
+ANIMATED(popup_set_yoffset, struct popup, int)
 
 static bool popup_set_cell_size(struct popup* popup, int size) {
   if (popup->cell_size == size && popup->overrides_cell_size) return false;
@@ -443,6 +445,7 @@ static bool popup_set_cell_size(struct popup* popup, int size) {
   popup->cell_size = size;
   return true;
 }
+ANIMATED(popup_set_cell_size, struct popup, int)
 
 static bool popup_set_topmost(struct popup* popup, bool topmost) {
   if (topmost == popup->topmost) return false;

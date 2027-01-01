@@ -26,6 +26,7 @@ static bool shadow_set_angle(struct shadow* shadow, uint32_t angle) {
   shadow->offset.y = -((float)shadow->distance)*sin(((double)shadow->angle)*deg_to_rad);
   return true;
 }
+ANIMATED(shadow_set_angle, struct shadow, uint32_t)
 
 static bool shadow_set_distance(struct shadow* shadow, uint32_t distance) {
   if (shadow->distance == distance) return false;
@@ -36,11 +37,13 @@ static bool shadow_set_distance(struct shadow* shadow, uint32_t distance) {
                       *sin(((double)shadow->angle)*deg_to_rad);
   return true;
 }
+ANIMATED(shadow_set_distance, struct shadow, uint32_t)
 
 static bool shadow_set_color(struct shadow* shadow, uint32_t color) {
   bool changed = shadow_set_enabled(shadow, true);
   return color_set_hex(&shadow->color, color) || changed;
 }
+ANIMATED(shadow_set_color, struct shadow, uint32_t)
 
 CGRect shadow_get_bounds(struct shadow* shadow, CGRect reference_bounds) {
   return (CGRect){{reference_bounds.origin.x + shadow->offset.x,

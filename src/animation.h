@@ -4,21 +4,47 @@
 
 extern struct bar_manager g_bar_manager;
 
+static inline int float_to_bits(float value) {
+  int bits;
+  memcpy(&bits, &value, sizeof(bits));
+  return bits;
+}
+
+static inline float float_from_bits(int bits) {
+  float value;
+  memcpy(&value, &bits, sizeof(value));
+  return value;
+}
+
+// The animator calls every setter through one function type. Each setter that
+// ANIMATE names needs one of these adapters, which also identifies its
+// animations: a setter used in several files needs an adapter that is not
+// static.
+#define ANIMATED(f, object_type, value_type) \
+  static bool f##_animated(void* object, int value) { \
+    return f((object_type*)object, (value_type)value); \
+  }
+
+#define ANIMATED_FLOAT(f, object_type) \
+  static bool f##_animated(void* object, int value) { \
+    return f((object_type*)object, float_from_bits(value)); \
+  }
+
 #define ANIMATE(f, o, p, t) \
 {\
   if (g_bar_manager.animator.duration > 0) { \
-    animator_cancel_locked(&g_bar_manager.animator, (void*)o, (bool (*)(void*, int))&f); \
+    animator_cancel_locked(&g_bar_manager.animator, (void*)o, f##_animated); \
     struct animation* animation = animation_create(); \
     animation_setup(animation, \
                     (void*)o, \
-                    (bool (*)(void*, int))&f, \
+                    f##_animated, \
                     p, \
                     t, \
                     g_bar_manager.animator.duration, \
                     g_bar_manager.animator.interp_function ); \
     animator_add(&g_bar_manager.animator, animation); \
   } else { \
-    needs_refresh = animator_cancel(&g_bar_manager.animator, (void*)o, (bool (*)(void*, int))&f); \
+    needs_refresh = animator_cancel(&g_bar_manager.animator, (void*)o, f##_animated); \
     needs_refresh |= f(o, t); \
   } \
 }
@@ -26,21 +52,21 @@ extern struct bar_manager g_bar_manager;
 #define ANIMATE_FLOAT(f, o, p, t) \
 {\
   if (g_bar_manager.animator.duration > 0) { \
-    animator_cancel_locked(&g_bar_manager.animator, (void*)o, (bool (*)(void*, int))&f); \
+    animator_cancel_locked(&g_bar_manager.animator, (void*)o, f##_animated); \
     struct animation* animation = animation_create(); \
     float initial_value = p; \
     float final_value = t; \
     animation_setup(animation, \
                     (void*)o, \
-                    (bool (*)(void*, int))&f, \
-                    *(int*)&initial_value, \
-                    *(int*)&final_value, \
+                    f##_animated, \
+                    float_to_bits(initial_value), \
+                    float_to_bits(final_value), \
                     g_bar_manager.animator.duration, \
                     g_bar_manager.animator.interp_function ); \
     animation->as_float = true; \
     animator_add(&g_bar_manager.animator, animation); \
   } else { \
-    needs_refresh = animator_cancel(&g_bar_manager.animator, (void*)o, (bool (*)(void*, int))&f); \
+    needs_refresh = animator_cancel(&g_bar_manager.animator, (void*)o, f##_animated); \
     needs_refresh |= f(o, t); \
   } \
 }
@@ -48,11 +74,11 @@ extern struct bar_manager g_bar_manager;
 #define ANIMATE_BYTES(f, o, p, t) \
 {\
   if (g_bar_manager.animator.duration > 0) { \
-    animator_cancel_locked(&g_bar_manager.animator, (void*)o, (bool (*)(void*, int))&f); \
+    animator_cancel_locked(&g_bar_manager.animator, (void*)o, f##_animated); \
     struct animation* animation = animation_create(); \
     animation_setup(animation, \
                     (void*)o, \
-                    (bool (*)(void*, int))&f, \
+                    f##_animated, \
                     p, \
                     t, \
                     g_bar_manager.animator.duration, \
@@ -60,7 +86,7 @@ extern struct bar_manager g_bar_manager;
     animation->separate_bytes = true; \
     animator_add(&g_bar_manager.animator, animation); \
   } else { \
-    needs_refresh = animator_cancel(&g_bar_manager.animator, (void*)o, (bool (*)(void*, int))&f); \
+    needs_refresh = animator_cancel(&g_bar_manager.animator, (void*)o, f##_animated); \
     needs_refresh |= f(o, t); \
   } \
 }

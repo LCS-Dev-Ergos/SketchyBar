@@ -161,28 +161,33 @@ void text_init(struct text* text) {
 static bool text_set_color(struct text* text, uint32_t color) {
   return color_set_hex(&text->color, color);
 }
+ANIMATED(text_set_color, struct text, uint32_t)
 
 static bool text_set_highlight_color(struct text* text, uint32_t color) {
   return color_set_hex(&text->highlight_color, color);
 }
+ANIMATED(text_set_highlight_color, struct text, uint32_t)
 
 static bool text_set_padding_left(struct text* text, int padding) {
   if (text->padding_left == padding) return false;
   text->padding_left = padding;
   return true;
 }
+ANIMATED(text_set_padding_left, struct text, int)
 
 static bool text_set_padding_right(struct text* text, int padding) {
   if (text->padding_right == padding) return false;
   text->padding_right = padding;
   return true;
 }
+ANIMATED(text_set_padding_right, struct text, int)
 
 static bool text_set_yoffset(struct text* text, int offset) {
   if (text->y_offset == offset) return false;
   text->y_offset = offset;
   return true;
 }
+ANIMATED(text_set_yoffset, struct text, int)
 
 static bool text_set_scroll_duration(struct text* text, int duration) {
   if (duration < 0) return false;
@@ -202,6 +207,7 @@ static bool text_set_width(struct text* text, int width) {
   text->has_const_width = true;
   return true;
 }
+ANIMATED(text_set_width, struct text, int)
 
 void text_clear_pointers(struct text* text) {
   text->string = NULL;
@@ -275,6 +281,7 @@ bool text_set_scroll(struct text* text, float scroll) {
   text->scroll = scroll;
   return true;
 }
+ANIMATED_FLOAT(text_set_scroll, struct text)
 
 bool text_animate_scroll(struct text* text) {
   if (text->max_chars == 0) return false;
@@ -298,9 +305,9 @@ bool text_animate_scroll(struct text* text) {
 
   animation_setup(animation,
                   (void*)text,
-                  (bool (*)(void*, int))text_set_scroll,
-                  *(int*)&initial_value,
-                  *(int*)&final_value,
+                  text_set_scroll_animated,
+                  float_to_bits(initial_value),
+                  float_to_bits(final_value),
                   0,
                   INTERP_FUNCTION_LINEAR );
   animation->as_float = true;
@@ -442,7 +449,7 @@ bool text_parse_sub_domain(struct text* text, FILE* rsp, struct token property, 
       if (text->highlight && !highlight) {
         animator_cancel(&g_bar_manager.animator,
                         text,
-                        (animator_function*)text_set_color);
+                        text_set_color_animated);
 
         uint32_t target = text->color.hex;
         text_set_color(text, text->highlight_color.hex);
@@ -455,7 +462,7 @@ bool text_parse_sub_domain(struct text* text, FILE* rsp, struct token property, 
       else if (!text->highlight && highlight) {
         animator_cancel(&g_bar_manager.animator,
                         text,
-                        (animator_function*)text_set_highlight_color);
+                        text_set_highlight_color_animated);
 
         uint32_t target = text->highlight_color.hex;
         text_set_highlight_color(text, text->color.hex);
@@ -513,7 +520,7 @@ bool text_parse_sub_domain(struct text* text, FILE* rsp, struct token property, 
       struct animation* animation = animation_create();
       animation_setup(animation,
                       text,
-                      (bool (*)(void*, int))&text_set_width,
+                      text_set_width_animated,
                       text->custom_width,
                       -1,
                       0,
@@ -550,7 +557,7 @@ bool text_parse_sub_domain(struct text* text, FILE* rsp, struct token property, 
         struct animation* animation = animation_create();
         animation_setup(animation,
                         text,
-                        (bool (*)(void*, int))&text_set_width,
+                        text_set_width_animated,
                         text->custom_width,
                         -1,
                         0,

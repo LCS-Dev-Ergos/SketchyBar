@@ -7,18 +7,21 @@ static bool slider_set_width(struct slider* slider, uint32_t width) {
   slider->background.bounds.size.width = width;
   return true;
 }
+ANIMATED(slider_set_width, struct slider, uint32_t)
 
 static bool slider_set_foreground_color(struct slider* slider, uint32_t color) {
   if (slider->foreground_color == color) return false;
   slider->foreground_color = color;
   return background_set_color(&slider->foreground, color);
 }
+ANIMATED(slider_set_foreground_color, struct slider, uint32_t)
 
 static bool slider_set_percentage(struct slider* slider, uint32_t percentage) {
   if (percentage == slider->percentage) return false;
   slider->percentage = max(min(percentage, 100), 0);
   return true;
 }
+ANIMATED(slider_set_percentage, struct slider, uint32_t)
 
 uint32_t slider_get_percentage_for_point(struct slider* slider, CGPoint point) {
   float delta = point.x - slider->background.bounds.origin.x;

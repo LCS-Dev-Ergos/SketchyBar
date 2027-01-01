@@ -10,6 +10,14 @@
 #include "wifi.h"
 #include "power.h"
 
+ANIMATED(bar_manager_set_background_blur, struct bar_manager, uint32_t)
+ANIMATED(bar_manager_set_bar_height, struct bar_manager, int)
+ANIMATED(bar_manager_set_margin, struct bar_manager, int)
+ANIMATED(bar_manager_set_notch_display_height, struct bar_manager, uint32_t)
+ANIMATED(bar_manager_set_notch_offset, struct bar_manager, uint32_t)
+ANIMATED(bar_manager_set_notch_width, struct bar_manager, uint32_t)
+ANIMATED(bar_manager_set_y_offset, struct bar_manager, int)
+
 extern struct bar_manager g_bar_manager;
 
 static struct bar_item** get_bar_items_for_regex(struct token reg, FILE* rsp, uint32_t* count) {
