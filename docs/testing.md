@@ -9,6 +9,9 @@ cmake --build --preset debug --parallel
 ctest --preset debug
 ```
 
+`debug` turns compiler warnings into errors. The other presets only print
+them, because a newer compiler may add some.
+
 `release` uses the same tests with the makefile's optimised flags
 (`-O3 -ffast-math`, assertions kept). Configure with
 `-DSKETCHYBAR_LINK_COMPILE_COMMANDS=OFF` to leave the editor's root
@@ -49,8 +52,8 @@ scripts the tests run write only to a temporary directory.
   descriptorless messages to the receive callback of `src/mach.c` on a private
   port. The native-provider and empty SbarLua transaction cases check that
   one trailing NUL gains an empty token before parsing.
-- `mach_send_tests` sends events to a full queue, which must time out and
-  release the rights of the undelivered messages.
+- `mach_send_tests` sends events and a client message to a full queue, which
+  must time out and release the rights of the undelivered messages.
 - `script_tests` runs scripts through `src/script.c`: the environment, spaced
   configuration paths and the alarm, shortened to one second.
 - `reload_gate_tests` reproduces a burst of configuration reloads against
@@ -66,8 +69,9 @@ scripts the tests run write only to a temporary directory.
   `tests/message/harness.h`, which links every source but `main` and creates
   no bar, so items never get windows. Without a WindowServer connection every
   SkyLight query fails, as it may during a wake. They cover property
-  animations, out-of-range numbers and indices, WindowServer failures, item
-  memory, brackets and removal during animations.
+  animations, out-of-range numbers and indices, names that are not UTF-8,
+  WindowServer failures, item memory, the bar of a display, brackets and
+  removal during animations.
 - `refused_window_tests` draws a bar, an item and a popup while a stub refuses
   every window. Drawing must skip them and ask for them again.
 - `mask_bounds_tests` exercises display and space associations at indices 31
