@@ -20,7 +20,7 @@ bool bar_draws_item(struct bar* bar, struct bar_item* bar_item) {
       return false;
 
     if (bar_item->associated_space > 0
-        && (!(bar_item->associated_space & mask_bit(bar->sid))
+        && (!(bar_item->associated_space & space_bit(bar->sid))
             && !bar_item->ignore_association)
         && (bar_item->type != BAR_COMPONENT_SPACE)        )
       return false;

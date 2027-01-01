@@ -478,7 +478,7 @@ bool bar_manager_bar_needs_redraw(struct bar_manager* bar_manager, struct bar* b
 
     bool drawn_on_non_associated_space = bar_item->associated_space > 0
                                          && !(bar_item->associated_space
-                                              & mask_bit(bar->sid))
+                                              & space_bit(bar->sid))
                                          && ((bar_item->associated_bar << 1)
                                              & bar_mask);
 
@@ -487,7 +487,7 @@ bool bar_manager_bar_needs_redraw(struct bar_manager* bar_manager, struct bar* b
     bool not_drawn_on_associated_space = draws_item
                                          && bar_item->associated_space > 0
                                          && (bar_item->associated_space
-                                             & mask_bit(bar->sid))
+                                             & space_bit(bar->sid))
                                          && !((bar_item->associated_bar << 1)
                                               & bar_mask);
 
@@ -600,8 +600,8 @@ static int bar_manager_space_index(CFArrayRef display_spaces, uint64_t dsid) {
   return 0;
 }
 
-static void bar_manager_space_display_masks(uint32_t masks[32], CFArrayRef display_spaces) {
-  for (int i = 0; i < 32; i++) masks[i] = mask_bit(30);
+static void bar_manager_space_display_masks(uint32_t masks[SPACE_MASK_BITS], CFArrayRef display_spaces) {
+  for (int i = 0; i < SPACE_MASK_BITS; i++) masks[i] = mask_bit(30);
   if (!display_spaces) return;
 
   CFArrayRef displays = SLSCopyManagedDisplays(g_connection);
@@ -612,7 +612,7 @@ static void bar_manager_space_display_masks(uint32_t masks[32], CFArrayRef displ
   }
 
   int space_index = 1;
-  for (CFIndex i = 0; i < CFArrayGetCount(display_spaces) && space_index < 32; i++) {
+  for (CFIndex i = 0; i < CFArrayGetCount(display_spaces) && space_index < SPACE_MASK_BITS; i++) {
     CFDictionaryRef display = CFArrayGetValueAtIndex(display_spaces, i);
     if (!display || CFGetTypeID(display) != CFDictionaryGetTypeID()) continue;
 
@@ -632,7 +632,7 @@ static void bar_manager_space_display_masks(uint32_t masks[32], CFArrayRef displ
       }
     }
 
-    for (CFIndex j = 0; j < CFArrayGetCount(spaces) && space_index < 32; j++) {
+    for (CFIndex j = 0; j < CFArrayGetCount(spaces) && space_index < SPACE_MASK_BITS; j++) {
       CFDictionaryRef space = CFArrayGetValueAtIndex(spaces, j);
       if (!space || CFGetTypeID(space) != CFDictionaryGetTypeID()) continue;
       CFNumberRef sid = CFDictionaryGetValue(space, CFSTR("id64"));
@@ -647,7 +647,7 @@ static void bar_manager_space_display_masks(uint32_t masks[32], CFArrayRef displ
 static void bar_manager_update_space_components_with_snapshot(struct bar_manager* bar_manager,
                                                               bool forced,
                                                               CFArrayRef display_spaces) {
-  uint32_t display_masks[32];
+  uint32_t display_masks[SPACE_MASK_BITS];
   bool have_display_masks = false;
 
   for (int i = 0; i < bar_manager->bar_item_count; i++) {
@@ -660,7 +660,7 @@ static void bar_manager_update_space_components_with_snapshot(struct bar_manager
         have_display_masks = true;
       }
       uint32_t space = get_set_bit_position(bar_item->associated_space);
-      bar_item->associated_display = space < 32 ? display_masks[space] : mask_bit(30);
+      bar_item->associated_display = space < SPACE_MASK_BITS ? display_masks[space] : mask_bit(30);
     }
     for (int j = 0; j < bar_manager->bar_count; j++) {
       struct bar* bar = bar_manager->bars[j];
@@ -670,7 +670,7 @@ static void bar_manager_update_space_components_with_snapshot(struct bar_manager
         uint32_t sid = bar->sid;
         if (sid == 0) continue;
         if ((!bar_item->selected || forced)
-            && bar_item->associated_space & mask_bit(sid)) {
+            && bar_item->associated_space & space_bit(sid)) {
           bar_item->selected = true;
           bar_item->updates = true;
           env_vars_set(&bar_item->signal_args.env_vars,
@@ -678,7 +678,7 @@ static void bar_manager_update_space_components_with_snapshot(struct bar_manager
                        string_copy("true")             );
         }
         else if ((bar_item->selected || forced)
-                 && !(bar_item->associated_space & mask_bit(sid))) {
+                 && !(bar_item->associated_space & space_bit(sid))) {
           bar_item->selected = false;
           bar_item->updates = true;
           env_vars_set(&bar_item->signal_args.env_vars,

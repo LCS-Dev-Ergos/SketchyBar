@@ -1,4 +1,4 @@
-// Space and display masks have 32 bits. Out-of-range indices must select no
+// Display masks have 32 bits and space masks 64. Out-of-range indices must select no
 // item or bar, and bit 31 must work without a signed shift.
 #include <assert.h>
 #include <stdio.h>
@@ -14,19 +14,23 @@ int main(void) {
     .drawing = true,
     .type = BAR_ITEM,
     .associated_display = mask_bit(1),
-    .associated_space = mask_bit(1)
+    .associated_space = space_bit(1)
   };
 
   assert(bar_draws_item(&bar, &item));
 
-  bar.sid = 31;
-  item.associated_space = mask_bit(31);
-  assert(bar_draws_item(&bar, &item));
-  bar.sid = 32;
+  for (uint32_t sid = 31; sid < 64; sid += 16) {
+    bar.sid = sid;
+    item.associated_space = space_bit(sid);
+    assert(bar_draws_item(&bar, &item));
+    bar.sid = sid - 1;
+    assert(!bar_draws_item(&bar, &item));
+  }
+  bar.sid = 64;
   assert(!bar_draws_item(&bar, &item));
 
   bar.sid = 1;
-  item.associated_space = mask_bit(1);
+  item.associated_space = space_bit(1);
   bar.adid = 31;
   item.associated_display = mask_bit(31);
   assert(bar_draws_item(&bar, &item));
@@ -46,10 +50,18 @@ int main(void) {
   item.type = BAR_COMPONENT_SPACE;
   item.overrides_association = true;
   item.associated_display = mask_bit(1);
-  item.associated_space = mask_bit(1);
-  bar.sid = 32;
+  item.associated_space = space_bit(1);
+  bar.sid = 64;
   bar_manager_update_space_components(&manager, false);
   assert(!item.selected);
+
+  // A space component beyond the first 31 spaces is selected like the others.
+  bar.adid = 1;
+  bar.sid = 40;
+  item.associated_space = space_bit(40);
+  bar_manager_update_space_components(&manager, false);
+  assert(item.selected);
+  env_vars_destroy(&item.signal_args.env_vars);
 
   puts("mask bounds: passed");
   return 0;

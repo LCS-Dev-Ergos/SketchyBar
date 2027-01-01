@@ -74,8 +74,8 @@ scripts the tests run write only to a temporary directory.
   removal during animations.
 - `refused_window_tests` draws a bar, an item and a popup while a stub refuses
   every window. Drawing must skip them and ask for them again.
-- `mask_bounds_tests` exercises display and space associations at indices 31
-  and 32 through the bar and bar manager; UBSan catches signed and
+- `mask_bounds_tests` exercises display associations at indices 31 and 32 and
+  space associations up to 64 through the bar and bar manager; UBSan catches signed and
   out-of-range shifts before the guarded-mask fix.
 - `port_lifetime_tests` checks that a clone retains its own Mach send right,
   reload sends one stop to the shared port, and destruction releases both

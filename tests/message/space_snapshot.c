@@ -63,7 +63,7 @@ int main(void) {
   struct bar_item* item_ptrs[16];
   for (int i = 0; i < 16; i++) {
     items[i].type = BAR_COMPONENT_SPACE;
-    items[i].associated_space = mask_bit(i + 1);
+    items[i].associated_space = space_bit(i + 1);
     item_ptrs[i] = &items[i];
   }
   struct bar_manager manager = {

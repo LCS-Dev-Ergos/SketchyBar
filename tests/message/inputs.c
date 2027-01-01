@@ -41,7 +41,7 @@ int main(void) {
   free(width);
 
   // Space and display indices the masks cannot hold select nothing.
-  SEND("--set", "clock", "space=40", "display=33");
+  SEND("--set", "clock", "space=64", "display=33");
   assert(item("clock")->associated_space == 0);
   assert(item("clock")->associated_display == 0);
   SEND("--set", "clock", "space=1,2", "display=2");

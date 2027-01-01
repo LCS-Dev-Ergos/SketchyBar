@@ -52,7 +52,7 @@ struct bar_item {
   bool associated_to_active_display;
   uint32_t associated_bar;
   uint32_t associated_display;
-  uint32_t associated_space;
+  uint64_t associated_space;
   uint32_t update_frequency;
 
   char* script;
@@ -119,7 +119,7 @@ void bar_item_mouse_entered(struct bar_item* bar_item);
 void bar_item_mouse_exited(struct bar_item* bar_item);
 void bar_item_cancel_drag(struct bar_item* bar_item);
 
-void bar_item_append_associated_space(struct bar_item* bar_item, uint32_t bit);
+void bar_item_append_associated_space(struct bar_item* bar_item, uint64_t bit);
 void bar_item_append_associated_bar(struct bar_item* bar_item, uint32_t adid);
 void bar_item_remove_associated_bar(struct bar_item* bar_item, uint32_t adid);
 void bar_item_reset_associated_bar(struct bar_item* bar_item);

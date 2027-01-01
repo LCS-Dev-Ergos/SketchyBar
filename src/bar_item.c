@@ -69,7 +69,7 @@ void bar_item_init(struct bar_item* bar_item, struct bar_item* default_item) {
   if (default_item) bar_item_inherit_from_item(bar_item, default_item);
 }
 
-void bar_item_append_associated_space(struct bar_item* bar_item, uint32_t bit) {
+void bar_item_append_associated_space(struct bar_item* bar_item, uint64_t bit) {
   if (bar_item->associated_space & bit) return;
   bar_item->associated_space |= bit;
   if (bar_item->type == BAR_COMPONENT_SPACE) {
@@ -950,7 +950,7 @@ void bar_item_serialize(struct bar_item* bar_item, FILE* rsp) {
                "\t\"geometry\": {\n"
                "\t\t\"drawing\": \"%s\",\n"
                "\t\t\"position\": \"%s\",\n"
-               "\t\t\"associated_space_mask\": %u,\n"
+               "\t\t\"associated_space_mask\": %llu,\n"
                "\t\t\"associated_display_mask\": %u,\n"
                "\t\t\"ignore_association\": \"%s\",\n"
                "\t\t\"y_offset\": %d,\n"
@@ -1203,16 +1203,14 @@ void bar_item_parse_set_message(struct bar_item* bar_item, char* message, FILE* 
   } else if (token_equals(property, PROPERTY_ASSOCIATED_SPACE)
              || token_equals(property, PROPERTY_SPACE)        ) {
     struct token token = get_token(&message);
-    uint32_t prev = bar_item->associated_space;
+    uint64_t prev = bar_item->associated_space;
     bar_item->associated_space = 0;
     uint32_t count;
     char** list = token_split(token, ',', &count);
     if (list && count > 0) {
       for (int i = 0; i < count; i++) {
         bar_item_append_associated_space(bar_item,
-                                         mask_bit(strtoul(list[i],
-                                                       NULL,
-                                                       0       )));
+                                         space_bit(strtoul(list[i], NULL, 0)));
       }
       free(list);
     }

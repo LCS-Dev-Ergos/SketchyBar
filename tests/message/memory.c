@@ -75,10 +75,10 @@ int main(void) {
 
   // A clone of a space reports the space of its parent.
   SEND("--add", "space", "desk", "left");
-  SEND("--set", "desk", "associated_space=3");
+  SEND("--set", "desk", "associated_space=43");
   SEND("--clone", "desk.copy", "desk");
   char* sid = env_vars_get_value_for_key(&item("desk.copy")->signal_args.env_vars, "SID");
-  assert(sid && strcmp(sid, "3") == 0);
+  assert(sid && strcmp(sid, "43") == 0);
   SEND("--remove", "desk");
   SEND("--remove", "desk.copy");
 
