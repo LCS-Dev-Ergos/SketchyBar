@@ -1,4 +1,5 @@
 #include "image.h"
+#include "spaces.h"
 #include "misc/helpers.h"
 #include "shadow.h"
 #include "workspace.h"
@@ -37,7 +38,10 @@ bool image_set_link(struct image* image, struct image* link) {
 }
 
 static CGImageRef space_capture(uint32_t sid) {
-  uint64_t dsid = dsid_from_sid(sid);
+  struct spaces spaces;
+  spaces_read(&spaces);
+  uint64_t dsid = spaces_id_at(&spaces, sid);
+  spaces_destroy(&spaces);
   CGImageRef image = NULL;
   if (dsid) {
     CFArrayRef result = SLSHWCaptureSpace(g_connection, dsid, 0);

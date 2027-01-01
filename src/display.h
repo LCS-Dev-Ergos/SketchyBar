@@ -16,16 +16,14 @@ uint32_t* display_active_display_list(uint32_t* count);
 bool display_begin(void);
 bool display_end(void);
 
-CFStringRef display_uuid(uint32_t did);
+CFStringRef display_copy_uuid(uint32_t did);
 CGRect display_bounds(uint32_t did);
 uint64_t display_space_id(uint32_t did);
-uint64_t* display_space_list(uint32_t did, int* count);
 int display_arrangement(uint32_t did);
 
-// The place of a space among all displays, counted from 1, and its inverse.
-// Both return 0 for an unknown space.
-int mission_control_index(uint64_t sid);
-uint64_t dsid_from_sid(uint32_t sid);
+// The place of a display in the answer of SLSCopyManagedDisplays, counted from
+// 1, or 0.
+int display_index_in(CFArrayRef displays, CFStringRef uuid);
 
 void forced_brightness_event();
 void begin_receiving_brightness_events();

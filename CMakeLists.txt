@@ -37,7 +37,7 @@ set(SKETCHYBAR_SOURCES
     bar_manager.c display.c display_nsscreen.m group.c mach.c popup.c
     animation.c workspace.m volume.c slider.c power.c wifi.m media.m
     hotload.c app_windows.c layer.m surface.c context.c script.c
-    display_layout.c display_reconcile.c native_menu_windows.c protocol.c)
+    display_layout.c display_reconcile.c native_menu_windows.c protocol.c spaces.c)
 list(TRANSFORM SKETCHYBAR_SOURCES PREPEND ${SRC}/)
 
 set(SKETCHYBAR_FRAMEWORKS
@@ -154,7 +154,7 @@ target_link_libraries(volume_listener_tests PRIVATE "-framework CoreFoundation" 
 set_tests_properties(volume_listener_tests PROPERTIES TIMEOUT 20)
 
 # Count WindowServer registrations across a complete Desktop-window scan.
-sketchybar_test(app_window_registration_tests tests/app_windows/registration.c)
+sketchybar_test(app_window_registration_tests tests/app_windows/registration.c ${SRC}/spaces.c)
 target_link_options(app_window_registration_tests PRIVATE -F${PRIVATE_FRAMEWORKS})
 target_link_libraries(app_window_registration_tests PRIVATE ${SKETCHYBAR_FRAMEWORKS})
 

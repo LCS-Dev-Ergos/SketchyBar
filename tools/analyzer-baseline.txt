@@ -1,6 +1,5 @@
 2 src/app_windows.c: Incorrect decrement of the reference count of an object that is not owned at this point by the caller [osx.cocoa.RetainCount]
-2 src/display.c: Incorrect decrement of the reference count of an object that is not owned at this point by the caller [osx.cocoa.RetainCount]
-1 src/display.c: Potential leak of an object stored into 'result' [osx.cocoa.RetainCount]
+1 src/display.c: Incorrect decrement of the reference count of an object that is not owned at this point by the caller [osx.cocoa.RetainCount]
 1 src/image.c: Incorrect decrement of the reference count of an object that is not owned at this point by the caller [osx.cocoa.RetainCount]
 2 src/image.c: Potential leak of an object stored into 'new_image_ref' [osx.cocoa.RetainCount]
 1 src/media.m: Null pointer argument in call to CFRelease [osx.coreFoundation.CFRetainRelease]

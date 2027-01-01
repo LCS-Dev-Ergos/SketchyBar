@@ -1,4 +1,5 @@
 #include "app_windows.h"
+#include "spaces.h"
 #include "workspace.h"
 #include "misc/helpers.h"
 #include "event.h"
@@ -105,20 +106,20 @@ static bool app_window_suitable(struct app_window* window) {
   return suitable;
 }
 
-static void app_windows_post_event_for_space(struct app_windows* windows, uint64_t sid) {
-  int index = mission_control_index(sid);
+static void app_windows_post_event_for_space(struct app_windows* windows, uint64_t sid, int index) {
+  int num_windows = windows->num_windows;
   // At least one entry: an array of length 0 is undefined.
-  pid_t pid_list[max(windows->num_windows, 1)];
-  uint32_t pid_count[max(windows->num_windows, 1)];
-  char* pid_name[max(windows->num_windows, 1)];
+  pid_t pid_list[max(num_windows, 1)];
+  uint32_t pid_count[max(num_windows, 1)];
+  char* pid_name[max(num_windows, 1)];
 
   memset(pid_list, 0, sizeof(pid_list));
   memset(pid_count, 0, sizeof(pid_count));
   memset(pid_name, 0, sizeof(pid_name));
 
   size_t length = 64;
-  for (int i = 0; i < windows->num_windows; i++) {
-    for (int j = 0; j < windows->num_windows; j++) {
+  for (int i = 0; i < num_windows; i++) {
+    for (int j = 0; j < num_windows; j++) {
       if ((!pid_list[j] || pid_list[j] == windows->windows[i].pid)
           && windows->windows[i].sid == sid) {
         pid_list[j] = windows->windows[i].pid;
@@ -134,8 +135,8 @@ static void app_windows_post_event_for_space(struct app_windows* windows, uint64
     }
   }
 
-  for (int i = 0; i < windows->num_windows; i++) {
-    for (int j = i + 1; j < windows->num_windows; j++) {
+  for (int i = 0; i < num_windows; i++) {
+    for (int j = i + 1; j < num_windows; j++) {
       if (pid_name[i]
           && pid_name[j]
           && strcmp(pid_name[i], pid_name[j]) == 0) {
@@ -156,7 +157,7 @@ static void app_windows_post_event_for_space(struct app_windows* windows, uint64
 
   char* cursor = payload + strlen(payload);
   bool first = true;
-  for (int i = 0; i < windows->num_windows; i++) {
+  for (int i = 0; i < num_windows; i++) {
     if (!pid_name[i]) continue;
     if (!first) {
       snprintf(cursor, length - (cursor - payload), ",\n");
@@ -178,9 +179,7 @@ static void app_windows_post_event_for_space(struct app_windows* windows, uint64
 }
 
 static void app_windows_update_space(struct app_windows* windows,
-                                     uint64_t sid,
-                                     bool silent,
-                                     bool register_notifications) {
+                                     uint64_t sid                ) {
   app_windows_clear_space(windows, sid);
   CFArrayRef space_list_ref = cfarray_of_cfnumbers(&sid,
                                                    sizeof(uint64_t),
@@ -224,8 +223,16 @@ static void app_windows_update_space(struct app_windows* windows,
   }
 
   CFRelease(space_list_ref);
-  if (!silent) app_windows_post_event_for_space(windows, sid);
-  if (register_notifications) app_windows_register_notifications();
+}
+
+// Updates one space after its windows changed and reports them.
+static void app_windows_space_changed(struct app_windows* windows, uint64_t sid) {
+  app_windows_update_space(windows, sid);
+
+  struct spaces spaces;
+  spaces_read(&spaces);
+  app_windows_post_event_for_space(windows, sid, spaces_index_of(&spaces, sid));
+  spaces_destroy(&spaces);
 }
 
 struct window_spawn_data {
@@ -242,9 +249,11 @@ static void window_spawn_handler(uint32_t event, struct window_spawn_data* data,
   struct app_window window = { .wid = wid, .sid = sid, .pid = 0 };
 
   if (event == 1325 && app_window_suitable(&window)) {
-    app_windows_update_space(&g_windows, sid, false, true);
+    app_windows_space_changed(&g_windows, sid);
+    app_windows_register_notifications();
   } else if (event == 1326 && app_windows_find(&g_windows, &window)) {
-    app_windows_update_space(&g_windows, sid, false, true);
+    app_windows_space_changed(&g_windows, sid);
+    app_windows_register_notifications();
     struct app_window* hidden = app_windows_find_by_wid(&g_hidden_windows,
                                                         wid               );
     if (hidden) app_window_clear(hidden);
@@ -260,12 +269,13 @@ static void window_hide_handler(uint32_t event, uint32_t* window_id, size_t _, i
       if (!app_windows_find(&g_hidden_windows, window)) {
         app_windows_add(&g_hidden_windows, window);
       }
-      app_windows_update_space(&g_windows, window->sid, false, true);
+      app_windows_space_changed(&g_windows, window->sid);
+      app_windows_register_notifications();
     }
   } else if (event == 815) {
     struct app_window* window = app_windows_find_by_wid(&g_hidden_windows, wid);
     if (window) {
-      app_windows_update_space(&g_windows, window->sid, false, false);
+      app_windows_space_changed(&g_windows, window->sid);
       app_window_clear(window);
       app_windows_register_notifications();
     }
@@ -275,16 +285,22 @@ static void window_hide_handler(uint32_t event, uint32_t* window_id, size_t _, i
 static void update_all_spaces(struct app_windows* windows, bool silent) {
   uint32_t display_count = 0;
   uint32_t* displays = display_active_display_list(&display_count);
+  struct spaces spaces;
+  spaces_read(&spaces);
   bool scanned = false;
-  for (int i = 0; i < display_count; i++) {
-    int space_count = 0;
-    uint64_t* spaces = display_space_list(displays[i], &space_count);
-    for (int j = 0; j < space_count; j++) {
-      app_windows_update_space(windows, spaces[j], silent, false);
+  for (uint32_t i = 0; displays && i < display_count; i++) {
+    CFStringRef uuid = display_copy_uuid(displays[i]);
+    if (!uuid) continue;
+    for (uint32_t j = 0; j < spaces.count; j++) {
+      struct space* space = &spaces.list[j];
+      if (!space->display || !CFEqual(space->display, uuid)) continue;
+      app_windows_update_space(windows, space->id);
+      if (!silent) app_windows_post_event_for_space(windows, space->id, j + 1);
       scanned = true;
     }
-    if (spaces) free(spaces);
+    CFRelease(uuid);
   }
+  spaces_destroy(&spaces);
   if (displays) free(displays);
   if (scanned) app_windows_register_notifications();
 }

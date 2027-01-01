@@ -1,4 +1,5 @@
 #include "bar_manager.h"
+#include "spaces.h"
 #include "bar.h"
 #include "bar_item.h"
 #include "event.h"
@@ -574,43 +575,9 @@ void bar_manager_update_alias_components(struct bar_manager* bar_manager, bool f
   }
 }
 
-static CFArrayRef bar_manager_copy_managed_spaces(void) {
-  CFArrayRef display_spaces = SLSCopyManagedDisplaySpaces(g_connection);
-  if (!display_spaces) return NULL;
-  if (CFGetTypeID(display_spaces) != CFArrayGetTypeID()) {
-    CFRelease(display_spaces);
-    return NULL;
-  }
-  return display_spaces;
-}
-
-static int bar_manager_space_index(CFArrayRef display_spaces, uint64_t dsid) {
-  if (!display_spaces) return 0;
-
-  int index = 1;
-  for (CFIndex i = 0; i < CFArrayGetCount(display_spaces); i++) {
-    CFDictionaryRef display = CFArrayGetValueAtIndex(display_spaces, i);
-    if (!display || CFGetTypeID(display) != CFDictionaryGetTypeID()) continue;
-    CFArrayRef spaces = CFDictionaryGetValue(display, CFSTR("Spaces"));
-    if (!spaces || CFGetTypeID(spaces) != CFArrayGetTypeID()) continue;
-
-    for (CFIndex j = 0; j < CFArrayGetCount(spaces); j++) {
-      CFDictionaryRef space = CFArrayGetValueAtIndex(spaces, j);
-      if (!space || CFGetTypeID(space) != CFDictionaryGetTypeID()) continue;
-      CFNumberRef sid = CFDictionaryGetValue(space, CFSTR("id64"));
-      if (!sid || CFGetTypeID(sid) != CFNumberGetTypeID()) continue;
-      int64_t value = 0;
-      if (!CFNumberGetValue(sid, kCFNumberSInt64Type, &value)) continue;
-      if ((uint64_t)value == dsid) return index;
-      index++;
-    }
-  }
-  return 0;
-}
-
-static void bar_manager_space_display_masks(uint32_t masks[SPACE_MASK_BITS], CFArrayRef display_spaces) {
+static void bar_manager_space_display_masks(uint32_t masks[SPACE_MASK_BITS], const struct spaces* spaces) {
   for (int i = 0; i < SPACE_MASK_BITS; i++) masks[i] = mask_bit(30);
-  if (!display_spaces) return;
+  if (spaces->count == 0) return;
 
   CFArrayRef displays = SLSCopyManagedDisplays(g_connection);
   if (!displays) return;
@@ -619,34 +586,10 @@ static void bar_manager_space_display_masks(uint32_t masks[SPACE_MASK_BITS], CFA
     return;
   }
 
-  int space_index = 1;
-  for (CFIndex i = 0; i < CFArrayGetCount(display_spaces) && space_index < SPACE_MASK_BITS; i++) {
-    CFDictionaryRef display = CFArrayGetValueAtIndex(display_spaces, i);
-    if (!display || CFGetTypeID(display) != CFDictionaryGetTypeID()) continue;
-
-    CFStringRef identifier = CFDictionaryGetValue(display, CFSTR("Display Identifier"));
-    CFArrayRef spaces = CFDictionaryGetValue(display, CFSTR("Spaces"));
-    if (!spaces || CFGetTypeID(spaces) != CFArrayGetTypeID()) continue;
-
-    uint32_t display_mask = mask_bit(30);
-    if (identifier) {
-      for (CFIndex j = 0; j < CFArrayGetCount(displays); j++) {
-        CFTypeRef candidate = CFArrayGetValueAtIndex(displays, j);
-        if (candidate && CFEqual(identifier, candidate)) {
-          uint32_t bit = mask_bit(j + 1);
-          if (bit) display_mask = bit;
-          break;
-        }
-      }
-    }
-
-    for (CFIndex j = 0; j < CFArrayGetCount(spaces) && space_index < SPACE_MASK_BITS; j++) {
-      CFDictionaryRef space = CFArrayGetValueAtIndex(spaces, j);
-      if (!space || CFGetTypeID(space) != CFDictionaryGetTypeID()) continue;
-      CFNumberRef sid = CFDictionaryGetValue(space, CFSTR("id64"));
-      if (!sid || CFGetTypeID(sid) != CFNumberGetTypeID()) continue;
-      masks[space_index++] = display_mask;
-    }
+  for (uint32_t i = 0; i < spaces->count && i + 1 < SPACE_MASK_BITS; i++) {
+    if (!spaces->list[i].display) continue;
+    int index = display_index_in(displays, spaces->list[i].display);
+    if (index > 0 && mask_bit(index)) masks[i + 1] = mask_bit(index);
   }
 
   CFRelease(displays);
@@ -654,7 +597,7 @@ static void bar_manager_space_display_masks(uint32_t masks[SPACE_MASK_BITS], CFA
 
 static void bar_manager_update_space_components_with_snapshot(struct bar_manager* bar_manager,
                                                               bool forced,
-                                                              CFArrayRef display_spaces) {
+                                                              const struct spaces* spaces) {
   uint32_t display_masks[SPACE_MASK_BITS];
   bool have_display_masks = false;
 
@@ -664,7 +607,7 @@ static void bar_manager_update_space_components_with_snapshot(struct bar_manager
 
     if (!bar_item->overrides_association) {
       if (!have_display_masks) {
-        bar_manager_space_display_masks(display_masks, display_spaces);
+        bar_manager_space_display_masks(display_masks, spaces);
         have_display_masks = true;
       }
       uint32_t space = get_set_bit_position(bar_item->associated_space);
@@ -711,9 +654,10 @@ void bar_manager_update_space_components(struct bar_manager* bar_manager, bool f
     }
   }
 
-  CFArrayRef display_spaces = needs_snapshot ? bar_manager_copy_managed_spaces() : NULL;
-  bar_manager_update_space_components_with_snapshot(bar_manager, forced, display_spaces);
-  if (display_spaces) CFRelease(display_spaces);
+  struct spaces spaces = { 0 };
+  if (needs_snapshot) spaces_read(&spaces);
+  bar_manager_update_space_components_with_snapshot(bar_manager, forced, &spaces);
+  spaces_destroy(&spaces);
 }
 
 void bar_manager_animator_refresh(struct bar_manager* bar_manager, uint64_t time) {
@@ -1118,7 +1062,8 @@ void bar_manager_handle_space_windows_change(struct bar_manager* bar_manager, ch
 }
 
 void bar_manager_handle_space_change(struct bar_manager* bar_manager, bool forced) {
-  CFArrayRef display_spaces = bar_manager_copy_managed_spaces();
+  struct spaces spaces;
+  spaces_read(&spaces);
   struct env_vars env_vars;
   env_vars_init(&env_vars);
   char info[19 * bar_manager->bar_count + 4];
@@ -1130,7 +1075,7 @@ void bar_manager_handle_space_change(struct bar_manager* bar_manager, bool force
   bool force_refresh = false;
   for (int i = 0; i < bar_manager->bar_count; i++) {
     uint64_t dsid = display_space_id(bar_manager->bars[i]->did);
-    bar_manager->bars[i]->sid = bar_manager_space_index(display_spaces, dsid);
+    bar_manager->bars[i]->sid = spaces_index_of(&spaces, dsid);
 
     bool was_shown = bar_manager->bars[i]->shown;
     bar_manager->bars[i]->shown = SLSSpaceGetType(g_connection, dsid) != 4 || bar_manager->show_in_fullscreen;
@@ -1159,8 +1104,8 @@ void bar_manager_handle_space_change(struct bar_manager* bar_manager, bool force
   info[cursor + 1] = '\0';
   env_vars_set(&env_vars, string_copy("INFO"), string_copy(info));
 
-  bar_manager_update_space_components_with_snapshot(bar_manager, forced, display_spaces);
-  if (display_spaces) CFRelease(display_spaces);
+  bar_manager_update_space_components_with_snapshot(bar_manager, forced, &spaces);
+  spaces_destroy(&spaces);
   bar_manager_custom_events_trigger(bar_manager,
                                     COMMAND_SUBSCRIBE_SPACE_CHANGE,
                                     &env_vars                      );

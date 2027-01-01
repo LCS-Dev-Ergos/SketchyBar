@@ -7,6 +7,8 @@
 int g_connection;
 pid_t g_pid;
 static int registrations;
+static int space_reads;
+static int events;
 static uint32_t available_displays = 1;
 
 uint32_t* display_active_display_list(uint32_t* count) {
@@ -17,12 +19,34 @@ uint32_t* display_active_display_list(uint32_t* count) {
   return displays;
 }
 
-uint64_t* display_space_list(uint32_t did, int* count) {
+CFStringRef display_copy_uuid(uint32_t did) {
   assert(did == 1);
-  *count = 11;
-  uint64_t* spaces = malloc(sizeof(uint64_t) * *count);
-  for (int i = 0; i < *count; i++) spaces[i] = i + 1;
-  return spaces;
+  return CFRetain(CFSTR("display"));
+}
+
+// One display with 11 spaces.
+CFArrayRef SLSCopyManagedDisplaySpaces(int cid) {
+  space_reads++;
+  CFMutableArrayRef spaces = CFArrayCreateMutable(NULL, 0, &kCFTypeArrayCallBacks);
+  for (int64_t id = 1; id <= 11; id++) {
+    CFNumberRef number = CFNumberCreate(NULL, kCFNumberSInt64Type, &id);
+    const void* key = CFSTR("id64");
+    CFDictionaryRef space = CFDictionaryCreate(NULL, &key, (const void**)&number, 1,
+                                               &kCFTypeDictionaryKeyCallBacks,
+                                               &kCFTypeDictionaryValueCallBacks);
+    CFArrayAppendValue(spaces, space);
+    CFRelease(space);
+    CFRelease(number);
+  }
+  const void* keys[] = { CFSTR("Display Identifier"), CFSTR("Spaces") };
+  const void* values[] = { CFSTR("display"), spaces };
+  CFDictionaryRef display = CFDictionaryCreate(NULL, keys, values, 2,
+                                               &kCFTypeDictionaryKeyCallBacks,
+                                               &kCFTypeDictionaryValueCallBacks);
+  CFArrayRef displays = CFArrayCreate(NULL, (const void**)&display, 1, &kCFTypeArrayCallBacks);
+  CFRelease(display);
+  CFRelease(spaces);
+  return displays;
 }
 
 CFArrayRef SLSCopyWindowsWithOptionsAndTags(int cid,
@@ -43,13 +67,16 @@ CGError SLSRequestNotificationsForWindows(int cid,
   return kCGErrorSuccess;
 }
 
-int mission_control_index(uint64_t sid) { return 0; }
-
 char* workspace_copy_app_name_for_pid(pid_t pid) {
   return NULL;
 }
 
-void event_post(struct event* event) { }
+void event_post(struct event* event) {
+  events++;
+  char space[32];
+  snprintf(space, sizeof(space), "\"space\": %d,", events);
+  assert(strstr(event->context, space));
+}
 
 int main(void) {
   // A full scan must replace the notification list once, after every space
@@ -59,12 +86,14 @@ int main(void) {
   g_windows.num_windows = 1;
   update_all_spaces(&g_windows, true);
   assert(registrations == 1);
+  assert(space_reads == 1 && events == 0);
+
+  // Every space reports its place, from the same single answer.
+  update_all_spaces(&g_windows, false);
+  assert(space_reads == 2 && events == 11 && registrations == 2);
 
   available_displays = 0;
   update_all_spaces(&g_windows, true);
-  assert(registrations == 1);
-
-  app_windows_update_space(&g_windows, 12, true, true);
   assert(registrations == 2);
   puts("app window registration: passed");
   return 0;

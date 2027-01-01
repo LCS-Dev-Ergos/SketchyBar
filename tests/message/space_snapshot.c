@@ -108,6 +108,13 @@ int main(void) {
   assert(items[3].associated_display == mask_bit(1));
   assert(items[4].associated_display == mask_bit(30));
 
+  // A display that is not listed, such as "Main", has no place.
+  CFRelease(managed_displays);
+  managed_displays = CFArrayCreate(NULL, display_values, 1, &kCFTypeArrayCallBacks);
+  bar_manager_update_space_components(&manager, false);
+  assert(items[0].associated_display == mask_bit(30));
+  assert(items[2].associated_display == mask_bit(1));
+
   CFRelease(managed_displays);
   managed_displays = NULL;
   space_calls = 0;

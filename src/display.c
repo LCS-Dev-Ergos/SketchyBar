@@ -50,7 +50,7 @@ static DISPLAY_EVENT_HANDLER(display_handler) {
   }
 }
 
-CFStringRef display_uuid(uint32_t did) {
+CFStringRef display_copy_uuid(uint32_t did) {
   CFUUIDRef uuid_ref = CGDisplayCreateUUIDFromDisplayID(did);
   if (!uuid_ref) return NULL;
 
@@ -65,7 +65,7 @@ CGRect display_bounds(uint32_t did) {
 }
 
 uint64_t display_space_id(uint32_t did) {
-  CFStringRef uuid = display_uuid(did);
+  CFStringRef uuid = display_copy_uuid(did);
   if (!uuid) return 0;
 
   uint64_t sid = SLSManagedDisplayGetCurrentSpace(g_connection, uuid);
@@ -73,45 +73,21 @@ uint64_t display_space_id(uint32_t did) {
   return sid;
 }
 
-uint64_t *display_space_list(uint32_t did, int *count) {
-  CFStringRef uuid = display_uuid(did);
-  if (!uuid) return NULL;
-
-  CFArrayRef display_spaces_ref = SLSCopyManagedDisplaySpaces(g_connection);
-  if (!display_spaces_ref) {
-    CFRelease(uuid);
-    return NULL;
+int display_index_in(CFArrayRef displays, CFStringRef uuid) {
+  for (CFIndex i = 0; i < CFArrayGetCount(displays); i++) {
+    CFTypeRef candidate = CFArrayGetValueAtIndex(displays, i);
+    if (candidate && CFEqual(candidate, uuid)) return i + 1;
   }
+  return 0;
+}
 
-  uint64_t *space_list = NULL;
-  int display_spaces_count = CFArrayGetCount(display_spaces_ref);
+static int display_arrangement_for_uuid(CFStringRef uuid) {
+  CFArrayRef displays = SLSCopyManagedDisplays(g_connection);
+  if (!displays) return 0;
 
-  for (int i = 0; i < display_spaces_count; ++i) {
-    CFDictionaryRef display_ref = CFArrayGetValueAtIndex(display_spaces_ref, i);
-    CFStringRef identifier = CFDictionaryGetValue(display_ref,
-                                                  CFSTR("Display Identifier"));
-
-    if (!identifier || !CFEqual(uuid, identifier)) continue;
-
-    CFArrayRef spaces_ref = CFDictionaryGetValue(display_ref, CFSTR("Spaces"));
-    if (!spaces_ref) continue;
-    int spaces_count = CFArrayGetCount(spaces_ref);
-
-    space_list = calloc(max(spaces_count, 1), sizeof(uint64_t));
-    *count = spaces_count;
-
-    for (int j = 0; j < spaces_count; ++j) {
-      CFDictionaryRef space_ref = CFArrayGetValueAtIndex(spaces_ref, j);
-      CFNumberRef sid_ref = CFDictionaryGetValue(space_ref, CFSTR("id64"));
-      if (!sid_ref) continue;
-      CFNumberGetValue(sid_ref, CFNumberGetType(sid_ref), &space_list[j]);
-    }
-    break;
-  }
-  CFRelease(display_spaces_ref);
-  CFRelease(uuid);
-
-  return space_list;
+  int result = display_index_in(displays, uuid);
+  CFRelease(displays);
+  return result;
 }
 
 int display_arrangement(uint32_t did) {
@@ -123,25 +99,10 @@ int display_arrangement(uint32_t did) {
     else return 0;
   }
 
-  CFStringRef uuid = display_uuid(did);
+  CFStringRef uuid = display_copy_uuid(did);
   if (!uuid) return 0;
 
-  CFArrayRef displays = SLSCopyManagedDisplays(g_connection);
-  if (!displays) {
-    CFRelease(uuid);
-    return 0;
-  }
-
-  int result = 0;
-  int displays_count = CFArrayGetCount(displays);
-
-  for (int i = 0; i < displays_count; ++i) {
-    if (CFEqual(CFArrayGetValueAtIndex(displays, i), uuid)) {
-      result = i + 1;
-      break;
-    }
-  }
-  CFRelease(displays);
+  int result = display_arrangement_for_uuid(uuid);
   CFRelease(uuid);
   return result;
 }
@@ -167,7 +128,7 @@ static CFStringRef display_active_display_uuid(void) {
     if (dids) free(dids);
     CFRelease(event);
 
-    return display_uuid(mouse_did);
+    return display_copy_uuid(mouse_did);
   } else return SLSCopyActiveMenuBarDisplayIdentifier(g_connection);
 }
 
@@ -201,22 +162,6 @@ uint32_t display_active_display_id(void) {
   return result;
 }
 
-CFStringRef display_arrangement_display_uuid(int arrangement) {
-  CFStringRef result = NULL;
-  CFArrayRef displays = SLSCopyManagedDisplays(g_connection);
-  if (!displays) return result;
-
-  int displays_count = CFArrayGetCount(displays);
-  for (int i = 0; i < displays_count; ++i) {
-    if ((i+1) != arrangement) continue;
-    result = CFRetain(CFArrayGetValueAtIndex(displays, i));
-    break;
-  }
-
-  CFRelease(displays);
-  return result;
-}
-
 uint32_t display_arrangement_display_id(int arrangement) {
   uint32_t result = 0;
   CFArrayRef displays = SLSCopyManagedDisplays(g_connection);
@@ -238,22 +183,7 @@ uint32_t display_active_display_adid(void) {
 
   CFStringRef uuid = display_active_display_uuid();
   if (!uuid) return 0;
-  CFArrayRef displays = SLSCopyManagedDisplays(g_connection);
-  if (!displays) {
-    CFRelease(uuid);
-    return 0;
-  }
-
-  int result = 0;
-  int displays_count = CFArrayGetCount(displays);
-
-  for (int i = 0; i < displays_count; ++i) {
-    if (CFEqual(CFArrayGetValueAtIndex(displays, i), uuid)) {
-      result = i + 1;
-      break;
-    }
-  }
-  CFRelease(displays);
+  int result = display_arrangement_for_uuid(uuid);
   CFRelease(uuid);
   return result;
 }
@@ -354,7 +284,7 @@ void display_serialize(FILE* rsp) {
     fprintf(rsp, "\t{\n");
 
     uint32_t did = display_arrangement_display_id(i + 1);
-    CFStringRef uuid_ref = display_uuid(did);
+    CFStringRef uuid_ref = display_copy_uuid(did);
     CGRect frame = CGDisplayBounds(did);
     char* uuid = NULL;
     if (uuid_ref) {
@@ -378,68 +308,4 @@ void display_serialize(FILE* rsp) {
   }
   fprintf(rsp, "]\n");
   free(display_ids);
-}
-
-int mission_control_index(uint64_t sid) {
-  uint64_t result = 0;
-  int desktop_cnt = 1;
-
-  // WindowServer answers nothing while it reconfigures displays or wakes.
-  CFArrayRef display_spaces_ref = SLSCopyManagedDisplaySpaces(g_connection);
-  if (!display_spaces_ref) return 0;
-  int display_spaces_count = CFArrayGetCount(display_spaces_ref);
-
-  for (int i = 0; i < display_spaces_count; ++i) {
-    CFDictionaryRef display_ref = CFArrayGetValueAtIndex(display_spaces_ref, i);
-    CFArrayRef spaces_ref = CFDictionaryGetValue(display_ref, CFSTR("Spaces"));
-    if (!spaces_ref) continue;
-    int spaces_count = CFArrayGetCount(spaces_ref);
-
-    for (int j = 0; j < spaces_count; ++j) {
-      CFDictionaryRef space_ref = CFArrayGetValueAtIndex(spaces_ref, j);
-      CFNumberRef sid_ref = CFDictionaryGetValue(space_ref, CFSTR("id64"));
-      if (!sid_ref) continue;
-      CFNumberGetValue(sid_ref, CFNumberGetType(sid_ref), &result);
-      if (sid == result) goto out;
-
-      ++desktop_cnt;
-    }
-  }
-
-  desktop_cnt = 0;
-out:
-  CFRelease(display_spaces_ref);
-  return desktop_cnt;
-}
-
-uint64_t dsid_from_sid(uint32_t sid) {
-  uint64_t result = 0;
-  int desktop_cnt = 1;
-
-  // WindowServer answers nothing while it reconfigures displays or wakes.
-  CFArrayRef display_spaces_ref = SLSCopyManagedDisplaySpaces(g_connection);
-  if (!display_spaces_ref) return 0;
-  int display_spaces_count = CFArrayGetCount(display_spaces_ref);
-
-  for (int i = 0; i < display_spaces_count; ++i) {
-    CFDictionaryRef display_ref = CFArrayGetValueAtIndex(display_spaces_ref, i);
-    CFArrayRef spaces_ref = CFDictionaryGetValue(display_ref, CFSTR("Spaces"));
-    if (!spaces_ref) continue;
-    int spaces_count = CFArrayGetCount(spaces_ref);
-
-    for (int j = 0; j < spaces_count; ++j) {
-      CFDictionaryRef space_ref = CFArrayGetValueAtIndex(spaces_ref, j);
-      CFNumberRef sid_ref = CFDictionaryGetValue(space_ref, CFSTR("id64"));
-      if (!sid_ref) continue;
-      CFNumberGetValue(sid_ref, CFNumberGetType(sid_ref), &result);
-      if (sid == desktop_cnt) goto out;
-
-      ++desktop_cnt;
-    }
-  }
-
-  result = 0;
-out:
-  CFRelease(display_spaces_ref);
-  return result;
 }

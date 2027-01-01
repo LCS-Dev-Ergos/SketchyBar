@@ -101,8 +101,8 @@ scripts the tests run write only to a temporary directory.
   waiting; the earlier listeners hang the test.
 - `app_window_registration_tests` simulates a full scan of 11 Desktops and
   checks that the window notification list is registered once afterward;
-  a scan with no displays does not register, and a single-space update still
-  registers immediately. The full-scan assertion fails on the earlier
+  that the spaces are read once for all of its events, and that a scan with no
+  displays does not register. The full-scan assertion fails on the earlier
   per-Desktop registration path.
 - `sanitize` instruments sketchybar and the tests with ASan and UBSan.
 - `thread-sanitize` uses TSan and UBSan instead. Run it separately from ASan.
