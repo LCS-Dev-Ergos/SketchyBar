@@ -2,8 +2,8 @@
 // Runs the daemon's message handlers in a test process, linked against every
 // source but src/sketchybar.c. No bar is created, so items never get windows
 // and nothing appears on screen.
-#include "bar_manager.h"
-#include "message.h"
+#include "core/bar_manager.h"
+#include "protocol/message.h"
 
 // Initialises the bar manager as the daemon does, without bars, displays or
 // WindowServer notifications.

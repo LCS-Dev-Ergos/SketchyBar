@@ -17,14 +17,14 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 baseline="$root/tools/analyzer-baseline.txt"
 clang=${CLANG:-/usr/bin/clang}
-flags=(--analyze -std=c99 -arch arm64 -F/System/Library/PrivateFrameworks -o /dev/null)
+flags=(--analyze -std=c99 -Isrc -arch arm64 -F/System/Library/PrivateFrameworks -o /dev/null)
 
 cd "$root"
 
 # Line numbers shift with every edit, so findings are keyed by file, message
 # and checker, and counted per key. A header is counted once per translation
 # unit that reports it.
-output=$(for source in src/*.c src/*.m; do
+output=$(for source in src/*.c src/*/*.c src/*/*.m; do
 	"$clang" "${flags[@]}" "$source" 2>&1 || echo "error: cannot analyze $source"
 done)
 

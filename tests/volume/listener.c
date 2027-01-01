@@ -1,4 +1,4 @@
-// Calls the CoreAudio listeners of src/volume.c on a foreign thread while the
+// Calls the CoreAudio listeners of src/providers/volume.c on a foreign thread while the
 // main thread waits for them, as it does inside a CoreAudio call. They waited
 // for the main thread before, which hangs here until CTest stops the test.
 // CoreAudio is stubbed.
@@ -6,7 +6,7 @@
 #include <pthread.h>
 #include <stdio.h>
 
-#include "../../src/volume.c"
+#include "../../src/providers/volume.c"
 
 bool g_volume_events;
 
@@ -44,7 +44,7 @@ OSStatus AudioObjectRemovePropertyListener(AudioObjectID id, const AudioObjectPr
 }
 
 void event_post(struct event* event) {
-  // As in src/event.c, a foreign thread waits for the main thread.
+  // As in src/events/event.c, a foreign thread waits for the main thread.
   if (!pthread_main_np()) {
     dispatch_sync(dispatch_get_main_queue(), ^{ event_post(event); });
     return;

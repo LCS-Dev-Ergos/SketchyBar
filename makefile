@@ -16,6 +16,12 @@ LIBS     = -framework Carbon \
 ODIR     = bin
 SRC      = src
 
+# Sources and headers are found by name in the folders of the layers.
+LAYERS   = base platform ipc render events providers core protocol
+vpath %.c $(addprefix $(SRC)/,$(LAYERS))
+vpath %.m $(addprefix $(SRC)/,$(LAYERS))
+vpath %.h $(addprefix $(SRC)/,$(LAYERS))
+
 _OBJ = alias.o background.o bar_item.o custom_events.o event.o graph.o \
 			 image.o mouse.o shadow.o font.o text.o message.o mouse.o bar.o color.o \
 			 window.o window_reuse.o bar_manager.o display.o display_nsscreen.om group.o mach.o popup.o \
@@ -60,13 +66,13 @@ asan: clean arm64
 	./bin/sketchybar
 
 $(ODIR)/sketchybar: $(SRC)/sketchybar.c $(OBJ) | $(ODIR)
-	$(CC) $(CFLAGS) $^ -o $@ $(LIBS)
+	$(CC) $(CFLAGS) -I$(SRC) $^ -o $@ $(LIBS)
 
-$(ODIR)/%.o: $(SRC)/%.c $(SRC)/%.h | $(ODIR)
-	$(CC) -c -o $@ $< $(CFLAGS)
+$(ODIR)/%.o: %.c %.h | $(ODIR)
+	$(CC) -c -o $@ $< $(CFLAGS) -I$(SRC)
 
-$(ODIR)/%.om: $(SRC)/%.m $(SRC)/%.h | $(ODIR)
-	$(CC) -c -o $@ $< $(CFLAGS)
+$(ODIR)/%.om: %.m %.h | $(ODIR)
+	$(CC) -c -o $@ $< $(CFLAGS) -I$(SRC)
 
 $(ODIR):
 	mkdir $(ODIR)

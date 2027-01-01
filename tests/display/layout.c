@@ -1,10 +1,10 @@
-// Decision table of the display reconciliation (src/display_layout.h),
+// Decision table of the display reconciliation (src/core/display_layout.h),
 // including the display sequence recorded while two external displays woke
 // from sleep: no displays, unsized displays, a placeholder, then the desk.
 #include <assert.h>
 #include <stdio.h>
 
-#include "display_layout.h"
+#include "core/display_layout.h"
 
 // Builds a layout from parallel arrays of display ids and bounds.
 static struct display_layout layout(uint32_t count,

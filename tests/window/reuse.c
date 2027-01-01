@@ -1,7 +1,7 @@
 #include <assert.h>
 #include <stdio.h>
 
-#include "../../src/window_reuse.c"
+#include "../../src/platform/window_reuse.c"
 
 int g_connection = 7;
 static int tracking_removals;

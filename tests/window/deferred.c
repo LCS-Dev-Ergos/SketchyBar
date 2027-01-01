@@ -4,8 +4,8 @@
 #include <Block.h>
 #include <stdio.h>
 
-#include "../../src/window.c"
-#include "../../src/window_reuse.c"
+#include "../../src/platform/window.c"
+#include "../../src/platform/window_reuse.c"
 
 struct bar_manager g_bar_manager;
 int g_connection;

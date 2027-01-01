@@ -32,9 +32,9 @@ scripts the tests run write only to a temporary directory.
 - `version` runs `sketchybar --version`, which exits before the client or
   daemon starts.
 - `display_layout_tests` checks the display reconciliation decisions in
-  `src/display_layout.h`, including the sequence recorded while two external
+  `src/core/display_layout.h`, including the sequence recorded while two external
   displays woke from sleep.
-- `display_reconcile_tests` runs `src/display_reconcile.c` on the main dispatch
+- `display_reconcile_tests` runs `src/core/display_reconcile.c` on the main dispatch
   queue against counting stubs of the bar manager and simulated displays:
   coalesced bursts, the quiet period, the wake settle period, the lock screen,
   unlock and sleep. The build shortens the quiet period to 50 ms and the
@@ -49,14 +49,14 @@ scripts the tests run write only to a temporary directory.
   window removed while a callback is pending. ASan reports a use after free
   without the callback guard; WindowServer calls are stubbed.
 - `mach_server_tests` sends client, native-provider, inline, unterminated and
-  descriptorless messages to the receive callback of `src/mach.c` on a private
+  descriptorless messages to the receive callback of `src/ipc/mach.c` on a private
   port. The native-provider and empty SbarLua transaction cases check that
   one trailing NUL gains an empty token before parsing. A message from another
   user, simulated by a stub, must not reach the handler. Messages that wait
   together must be handled in order and in one turn.
 - `mach_send_tests` sends events and a client message to a full queue, which
   must time out and release the rights of the undelivered messages.
-- `script_tests` runs scripts through `src/script.c`: the environment, spaced
+- `script_tests` runs scripts through `src/ipc/script.c`: the environment, spaced
   configuration paths and the alarm, shortened to one second.
 - `reload_gate_tests` reproduces a burst of configuration reloads against
   counting stubs. It checks one launch per burst, a queued reload after
@@ -94,7 +94,7 @@ scripts the tests run write only to a temporary directory.
 - `event_thread_tests` posts events from a foreign thread while the main thread
   waits for it. Each event must keep a copy of its data, and posting must not
   wait.
-- `message_protocol_tests` splits messages into requests (`src/protocol.c`)
+- `message_protocol_tests` splits messages into requests (`src/protocol/protocol.c`)
   without a bar.
 - `volume_listener_tests` calls the CoreAudio listeners on a foreign thread
   while the main thread waits for them. They must hand over the volume without
@@ -155,10 +155,10 @@ CMake caches the compiler: use a fresh build directory when switching
 toolchains. The targets use libFuzzer, ASan and UBSan:
 
 - `fuzz_tokens`: the tokenizer every command goes through
-  (`src/misc/helpers.h`), on inputs framed like client messages: tokens,
+  (`src/base/helpers.h`), on inputs framed like client messages: tokens,
   key-value pairs as `--set` packs them, comma separated lists, numbers and
   boolean states.
-- `fuzz_message`: the checks of `src/mach_validate.h` on messages with any
+- `fuzz_message`: the checks of `src/ipc/mach_validate.h` on messages with any
   complex bit, descriptor count and type, followed by the tokenizer on every
   accepted descriptor.
 - `fuzz_domains`: the daemon's `--add item`, `--set` and safe `--query`

@@ -30,14 +30,24 @@ option(SKETCHYBAR_LINK_COMPILE_COMMANDS "Point compile_commands.json in the sour
 set(SRC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 set(PRIVATE_FRAMEWORKS /System/Library/PrivateFrameworks)
 
-# The objects of the makefile, in the same order.
+# The sources of the makefile, by layer: a file includes headers of its own
+# folder and of those listed before it, or of base/.
 set(SKETCHYBAR_SOURCES
-    alias.c background.c bar_item.c custom_events.c event.c graph.c image.c
-    mouse.c shadow.c font.c text.c message.c bar.c color.c window.c window_reuse.c
-    bar_manager.c display.c display_nsscreen.m group.c mach.c popup.c
-    animation.c workspace.m volume.c slider.c power.c wifi.m media.m
-    hotload.c app_windows.c layer.m surface.c context.c script.c
-    display_layout.c display_reconcile.c native_menu_windows.c protocol.c spaces.c)
+    platform/context.c platform/display.c platform/display_nsscreen.m
+    platform/layer.m platform/native_menu_windows.c platform/spaces.c
+    platform/surface.c platform/window.c platform/window_reuse.c
+    platform/workspace.m
+    ipc/mach.c ipc/script.c
+    render/alias.c render/animation.c render/background.c render/color.c
+    render/font.c render/graph.c render/image.c render/shadow.c render/slider.c
+    render/text.c
+    events/event.c
+    providers/app_windows.c providers/media.m providers/mouse.c providers/power.c
+    providers/volume.c providers/wifi.m
+    core/bar.c core/bar_item.c core/bar_manager.c core/custom_events.c
+    core/display_layout.c core/display_reconcile.c core/group.c core/hotload.c
+    core/popup.c
+    protocol/message.c protocol/protocol.c)
 list(TRANSFORM SKETCHYBAR_SOURCES PREPEND ${SRC}/)
 
 set(SKETCHYBAR_FRAMEWORKS
@@ -63,6 +73,7 @@ foreach(target sketchybar_objects sketchybar)
         OSX_ARCHITECTURES "${SKETCHYBAR_ARCHITECTURES}"
         C_STANDARD 99 C_EXTENSIONS OFF
         OBJC_STANDARD 99 OBJC_EXTENSIONS OFF)
+    target_include_directories(${target} PRIVATE ${SRC})
     target_compile_options(${target} PRIVATE
         # Every warning of -Wextra but the one that the signatures of callbacks
         # and of the handler tables raise.
@@ -110,7 +121,7 @@ target_link_libraries(display_layout_tests PRIVATE "-framework CoreGraphics")
 
 # The reconciliation runs against stubs of the bar manager and simulated
 # displays, with a 50 ms quiet period and a 2 s settle period.
-sketchybar_test(display_reconcile_tests tests/display/reconcile.c ${SRC}/display_reconcile.c)
+sketchybar_test(display_reconcile_tests tests/display/reconcile.c ${SRC}/core/display_reconcile.c)
 target_compile_definitions(display_reconcile_tests PRIVATE
     "DISPLAY_RECONCILE_QUIET_NS=(50 * NSEC_PER_MSEC)"
     "DISPLAY_WAKE_SETTLE_NS=(2 * NSEC_PER_SEC)")
@@ -131,21 +142,21 @@ target_link_libraries(window_reuse_tests PRIVATE ${SKETCHYBAR_FRAMEWORKS})
 
 # The Mach receive callback runs on a private port instead of the bootstrap
 # port, with a recording handler.
-sketchybar_test(mach_server_tests tests/mach/server.c ${SRC}/mach.c)
+sketchybar_test(mach_server_tests tests/mach/server.c ${SRC}/ipc/mach.c)
 target_link_libraries(mach_server_tests PRIVATE "-framework CoreFoundation" bsm)
 
 # Event sends to a full queue time out; without the timeout the test hangs
 # until CTest stops it.
-sketchybar_test(mach_send_tests tests/mach/send.c ${SRC}/mach.c)
+sketchybar_test(mach_send_tests tests/mach/send.c ${SRC}/ipc/mach.c)
 target_link_libraries(mach_send_tests PRIVATE "-framework CoreFoundation" bsm)
 target_compile_definitions(mach_send_tests PRIVATE MACH_CLIENT_SEND_TIMEOUT_MS=200)
 set_tests_properties(mach_send_tests PROPERTIES TIMEOUT 20)
 
 # Scripts run in a temporary directory, with a one-second alarm.
-sketchybar_test(script_tests tests/script/script.c ${SRC}/script.c)
+sketchybar_test(script_tests tests/script/script.c ${SRC}/ipc/script.c)
 target_compile_definitions(script_tests PRIVATE FORK_TIMEOUT=1)
 
-sketchybar_test(reload_gate_tests tests/reload/gate.c ${SRC}/hotload.c)
+sketchybar_test(reload_gate_tests tests/reload/gate.c ${SRC}/core/hotload.c)
 target_link_options(reload_gate_tests PRIVATE -F${PRIVATE_FRAMEWORKS})
 target_link_libraries(reload_gate_tests PRIVATE ${SKETCHYBAR_FRAMEWORKS})
 
@@ -155,7 +166,7 @@ target_link_libraries(volume_listener_tests PRIVATE "-framework CoreFoundation" 
 set_tests_properties(volume_listener_tests PROPERTIES TIMEOUT 20)
 
 # Count WindowServer registrations across a complete Desktop-window scan.
-sketchybar_test(app_window_registration_tests tests/app_windows/registration.c ${SRC}/spaces.c)
+sketchybar_test(app_window_registration_tests tests/app_windows/registration.c ${SRC}/platform/spaces.c)
 target_link_options(app_window_registration_tests PRIVATE -F${PRIVATE_FRAMEWORKS})
 target_link_libraries(app_window_registration_tests PRIVATE ${SKETCHYBAR_FRAMEWORKS})
 
@@ -214,8 +225,9 @@ if(SKETCHYBAR_FUZZ)
     # every handler instrumented, but replace script execution and bootstrap
     # lookups; replies still travel through the harness's private Mach port.
     set(FUZZ_DOMAIN_SOURCES ${SKETCHYBAR_SOURCES})
-    list(REMOVE_ITEM FUZZ_DOMAIN_SOURCES ${SRC}/script.c ${SRC}/mach.c)
-    add_library(fuzz_mach OBJECT ${SRC}/mach.c)
+    list(REMOVE_ITEM FUZZ_DOMAIN_SOURCES ${SRC}/ipc/script.c ${SRC}/ipc/mach.c)
+    add_library(fuzz_mach OBJECT ${SRC}/ipc/mach.c)
+    target_include_directories(fuzz_mach PRIVATE ${SRC})
     target_compile_definitions(fuzz_mach PRIVATE mach_get_bs_port=fuzz_mach_get_bs_port)
     target_compile_options(fuzz_mach PRIVATE ${SKETCHYBAR_FUZZ_FLAGS})
 

@@ -1,4 +1,4 @@
-// Sends client and malformed messages to the receive callback of src/mach.c,
+// Sends client and malformed messages to the receive callback of src/ipc/mach.c,
 // set up on a private port as mach_server_begin sets it up on the bootstrap
 // port, and checks which of them reach the handler. The user of the daemon is
 // stubbed, so that the test's own messages can come from another user.
@@ -8,8 +8,8 @@
 #include <unistd.h>
 #include <CoreFoundation/CoreFoundation.h>
 
-#include "mach.h"
-#include "mach_validate.h"
+#include "ipc/mach.h"
+#include "ipc/mach_validate.h"
 
 char g_name[256];
 

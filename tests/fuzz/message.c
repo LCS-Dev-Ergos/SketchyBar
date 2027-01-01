@@ -1,5 +1,5 @@
 // libFuzzer target for the checks a received Mach message passes before the
-// server reads its descriptor (src/mach_validate.h). The first input byte
+// server reads its descriptor (src/ipc/mach_validate.h). The first input byte
 // selects the complex bit, the descriptor count and the descriptor type; the
 // rest is the descriptor. The receiver appends a NUL before parsing a
 // single-terminated descriptor. Every accepted message must tokenize without
@@ -9,8 +9,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "mach_validate.h"
-#include "misc/helpers.h"
+#include "ipc/mach_validate.h"
+#include "base/helpers.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
   if (size < 1) return 0;

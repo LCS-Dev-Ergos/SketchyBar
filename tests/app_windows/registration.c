@@ -1,8 +1,8 @@
 #include <assert.h>
 #include <stdio.h>
 
-#include "app_windows.h"
-#include "../../src/app_windows.c"
+#include "providers/app_windows.h"
+#include "../../src/providers/app_windows.c"
 
 int g_connection;
 pid_t g_pid;

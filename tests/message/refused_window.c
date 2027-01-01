@@ -4,7 +4,7 @@
 #include <assert.h>
 #include <stdio.h>
 
-#include "bar.h"
+#include "core/bar.h"
 #include "harness.h"
 
 #define SEND(...) free(harness_send(__VA_ARGS__, NULL))

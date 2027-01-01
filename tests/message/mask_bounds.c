@@ -4,7 +4,7 @@
 #include <stdio.h>
 
 #include "harness.h"
-#include "mask.h"
+#include "base/mask.h"
 
 
 int main(void) {

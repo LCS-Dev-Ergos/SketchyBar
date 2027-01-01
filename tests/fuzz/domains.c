@@ -7,8 +7,8 @@
 #include <string.h>
 
 #include "harness.h"
-#include "mach.h"
-#include "script.h"
+#include "ipc/mach.h"
+#include "ipc/script.h"
 
 bool fork_exec(char* command, struct env_vars* env_vars) {
   (void)command;

@@ -1,4 +1,4 @@
-// Runs scripts through src/script.c in a temporary directory: the event
+// Runs scripts through src/ipc/script.c in a temporary directory: the event
 // variables reach the script but not the daemon's environment, configuration
 // paths may contain spaces, and the alarm ends a script unless it cancels it.
 // The build shortens the alarm to one second.
@@ -11,7 +11,7 @@
 #include <time.h>
 #include <unistd.h>
 
-#include "script.h"
+#include "ipc/script.h"
 
 static char directory[] = "/tmp/sketchybar-script-tests.XXXXXX";
 

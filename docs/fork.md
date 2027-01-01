@@ -10,7 +10,7 @@ fork.
   committed to it directly.
 - `dev` is the default branch and holds all fork work. Changes land as atomic
   commits; changes to upstream files stay small and fork additions live in
-  their own files (`src/display_*`, `src/bar_level.h`, `tests/`, `tools/`,
+  their own files (`src/display_*`, `src/core/bar_level.h`, `tests/`, `tools/`,
   `docs/`, `.vscode/`, CMake files).
 - The local clone names the fork `origin` and upstream `upstream`, with
   pushing to upstream disabled.

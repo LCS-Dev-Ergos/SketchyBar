@@ -1,8 +1,8 @@
 #include <assert.h>
 #include <stdio.h>
 
-#include "native_menu_switch.h"
-#include "bar_level.h"
+#include "core/native_menu_switch.h"
+#include "core/bar_level.h"
 
 int main(void) {
   struct native_menu_switch state = { 0 };

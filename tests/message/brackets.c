@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "group.h"
+#include "core/group.h"
 #include "harness.h"
 
 #define SEND(...) free(harness_send(__VA_ARGS__, NULL))

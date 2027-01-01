@@ -6,9 +6,9 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include "bar_manager.h"
-#include "event.h"
-#include "hotload.h"
+#include "core/bar_manager.h"
+#include "events/event.h"
+#include "core/hotload.h"
 
 char g_config_file[4096];
 char g_name[256] = "sketchybar";

@@ -2,7 +2,7 @@
 #include <assert.h>
 #include <stdio.h>
 
-#include "protocol.h"
+#include "protocol/protocol.h"
 
 // The literal adds the empty token that ends a message.
 #define MESSAGE(text) (char[]){ text "\0" }

@@ -1,4 +1,4 @@
-// Runs the display reconciliation of src/display_reconcile.c on the main
+// Runs the display reconciliation of src/core/display_reconcile.c on the main
 // dispatch queue against counting stubs of the bar manager and simulated
 // display layouts. The build shortens the quiet and settle periods.
 //
@@ -8,10 +8,10 @@
 #include <stdio.h>
 #include <unistd.h>
 
-#include "bar_manager.h"
-#include "event.h"
-#include "display_layout.h"
-#include "display_reconcile.h"
+#include "core/bar_manager.h"
+#include "events/event.h"
+#include "core/display_layout.h"
+#include "core/display_reconcile.h"
 
 struct bar_manager g_bar_manager;
 static struct bar g_bar;

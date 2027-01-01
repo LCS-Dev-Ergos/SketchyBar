@@ -1,5 +1,5 @@
 // libFuzzer target for the tokenizer every command of the message protocol
-// goes through (src/misc/token.h): tokens, key-value pairs, comma separated
+// goes through (src/base/token.h): tokens, key-value pairs, comma separated
 // lists, numbers and boolean states, exactly as message.c and bar_item.c use
 // them. The input is framed like a client message: every argument ends with a
 // NUL and the message with a second one (see client_send_message).
@@ -9,7 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "misc/helpers.h"
+#include "base/helpers.h"
 
 // Mirrors reformat_batch_key_value_pair in message.c.
 static void fuzz_key_value_pair(struct token token) {

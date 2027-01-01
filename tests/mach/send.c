@@ -1,4 +1,4 @@
-// Sends events with mach_send_message (src/mach.c) to a port whose queue is
+// Sends events with mach_send_message (src/ipc/mach.c) to a port whose queue is
 // full, as when a Lua process stops reading while it waits on the daemon.
 // Each send must give up after its timeout and return the rights and memory
 // of the message it could not deliver. A client whose send fails must release
@@ -7,7 +7,7 @@
 #include <stdio.h>
 #include <time.h>
 
-#include "mach.h"
+#include "ipc/mach.h"
 
 char g_name[256];
 

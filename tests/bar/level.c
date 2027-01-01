@@ -1,10 +1,10 @@
-// Window levels of the bar background (src/bar_level.h) for the item levels
+// Window levels of the bar background (src/core/bar_level.h) for the item levels
 // bar_manager_set_topmost selects: off, window and on.
 #include <assert.h>
 #include <stdio.h>
 #include <CoreGraphics/CoreGraphics.h>
 
-#include "bar_level.h"
+#include "core/bar_level.h"
 
 int main(void) {
   const int item_levels[] = { kCGBackstopMenuLevel,

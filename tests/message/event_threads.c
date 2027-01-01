@@ -7,7 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "event.h"
+#include "events/event.h"
 #include "harness.h"
 
 #define SEND(...) free(harness_send(__VA_ARGS__, NULL))
