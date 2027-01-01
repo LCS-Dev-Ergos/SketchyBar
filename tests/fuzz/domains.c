@@ -31,6 +31,50 @@ mach_port_t mach_get_bs_port(char* bs_name) {
   return MACH_PORT_NULL;
 }
 
+// Every input creates a bar manager, whose display link would start a thread.
+CVReturn CVDisplayLinkCreateWithActiveCGDisplays(CVDisplayLinkRef* link) {
+  *link = NULL;
+  return kCVReturnError;
+}
+
+CVReturn CVDisplayLinkSetOutputCallback(CVDisplayLinkRef link, CVDisplayLinkOutputCallback callback, void* context) {
+  (void)link;
+  (void)callback;
+  (void)context;
+  return kCVReturnError;
+}
+
+CVReturn CVDisplayLinkStart(CVDisplayLinkRef link) {
+  (void)link;
+  return kCVReturnError;
+}
+
+// Adds, groups, clones, moves and removes items that share a few names, one
+// command per byte.
+static void send_structure(const char* value) {
+  char* names[] = { "fuzz", "a", "b", "p.fuzz" };
+  char* positions[] = { "left", "popup.fuzz", "popup.a", "popup" };
+  for (int i = 0; value[i] && i < 32; i++) {
+    unsigned c = (unsigned char)value[i];
+    char* name = names[c & 3];
+    char* other = names[(c >> 2) & 3];
+    char position[32];
+    snprintf(position, sizeof(position), "position=%s", positions[(c >> 2) & 3]);
+    char* response = NULL;
+    switch ((c >> 4) + i % 2 * 8) {
+      case 2: case 10: response = harness_send("--add", "item", name, positions[(c >> 2) & 3], NULL); break;
+      case 3: case 11: response = harness_send("--add", "bracket", name, other, "/./", NULL); break;
+      case 4: response = harness_send("--clone", name, other, NULL); break;
+      case 5: response = harness_send("--move", name, "before", other, NULL); break;
+      case 6: case 14: response = harness_send("--remove", name, NULL); break;
+      case 7: case 15: response = harness_send("--set", name, position, NULL); break;
+      case 12: response = harness_send("--rename", name, other, NULL); break;
+      default: response = harness_send("--query", name, NULL); break;
+    }
+    free(response);
+  }
+}
+
 int LLVMFuzzerInitialize(int* argc, char*** argv) {
   (void)argc;
   (void)argv;
@@ -54,8 +98,8 @@ int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
   assert(g_bar_manager.bar_count == 0);
   free(harness_send("--add", "item", "fuzz", "left", NULL));
 
-  char* response;
-  switch (data[0] % 3) {
+  char* response = NULL;
+  switch (data[0] % 4) {
     case 0: {
       const char* positions[] = { "left", "right", "center" };
       response = harness_send("--add", "item", value,
@@ -74,6 +118,9 @@ int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
       free(pair);
       break;
     }
+    case 3:
+      send_structure(value);
+      break;
     default: {
       const char* queries[] = { "item", "bar", "defaults", "events" };
       const char* query = queries[data[1] % 4];

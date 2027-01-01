@@ -66,7 +66,7 @@ scripts the tests run write only to a temporary directory.
   no bar, so items never get windows. Without a WindowServer connection every
   SkyLight query fails, as it may during a wake. They cover property
   animations, out-of-range numbers and indices, WindowServer failures, item
-  memory and removal during animations.
+  memory, brackets and removal during animations.
 - `mask_bounds_tests` exercises display and space associations at indices 31
   and 32 through the bar and bar manager; UBSan catches signed and
   out-of-range shifts before the guarded-mask fix.
@@ -146,9 +146,11 @@ toolchains. The targets use libFuzzer, ASan and UBSan:
   accepted descriptor.
 - `fuzz_domains`: the daemon's `--add item`, `--set` and safe `--query`
   handlers through `tests/message/harness.c`. Each input creates and destroys
-  an isolated bar manager without bar windows. Script execution and Mach
-  bootstrap lookups are stubbed; the selected domain cannot become `--exit`.
-  It fuzzes item names and selected property values with printable ASCII.
+  an isolated bar manager without bar windows. Script execution, Mach
+  bootstrap lookups and the display link are stubbed; the selected domain
+  cannot become `--exit`. It fuzzes item names and selected property values
+  with printable ASCII, and sequences of `--add`, `--clone`, `--move`,
+  `--rename` and `--remove` on items, brackets and popups that share names.
 
 Each target runs for `SKETCHYBAR_FUZZ_SECONDS` (default 30) with a 10-second
 limit per input. Seeds live in `tests/fuzz/corpus/`; generated inputs go to
