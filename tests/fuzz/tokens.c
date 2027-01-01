@@ -1,5 +1,5 @@
 // libFuzzer target for the tokenizer every command of the message protocol
-// goes through (src/misc/helpers.h): tokens, key-value pairs, comma separated
+// goes through (src/misc/token.h): tokens, key-value pairs, comma separated
 // lists, numbers and boolean states, exactly as message.c and bar_item.c use
 // them. The input is framed like a client message: every argument ends with a
 // NUL and the message with a second one (see client_send_message).

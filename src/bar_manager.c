@@ -817,6 +817,11 @@ void bar_manager_begin(struct bar_manager* bar_manager) {
   bar_manager->needs_ordering = true;
 }
 
+static bool cgrect_contains_point(CGRect* r, CGPoint* p) {
+  return p->x >= r->origin.x && p->x <= r->origin.x + r->size.width &&
+         p->y >= r->origin.y && p->y <= r->origin.y + r->size.height;
+}
+
 struct bar_item* bar_manager_get_item_by_point(struct bar_manager* bar_manager, CGPoint point, struct window** window_out) {
   for (int i = 0; i < bar_manager->bar_item_count; i++) {
     struct bar_item* bar_item = bar_manager->bar_items[i];

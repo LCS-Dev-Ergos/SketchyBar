@@ -170,6 +170,19 @@ bool background_clips_bar(struct background* background) {
   return background->enabled && (background->clip > 0.f);
 }
 
+static void clip_rect(CGContextRef context, CGRect region, float clip, uint32_t corner_radius) {
+  CGMutablePathRef path = CGPathCreateMutable();
+  if (corner_radius > region.size.height / 2.f || corner_radius > region.size.width / 2.f)
+    corner_radius = region.size.height > region.size.width ? region.size.width / 2.f : region.size.height / 2.f;
+  CGPathAddRoundedRect(path, NULL, region, corner_radius, corner_radius);
+  CGContextSetBlendMode(context, kCGBlendModeDestinationOut);
+  CGContextSetRGBFillColor(context, 0.f, 0.f, 0.f, clip);
+  CGContextAddPath(context, path);
+  CGContextDrawPath(context, kCGPathFillStroke);
+  CGContextSetBlendMode(context, kCGBlendModeNormal);
+  CFRelease(path);
+}
+
 void background_clip_bar(struct background* background, int offset, struct bar* bar) {
   if (!background_clips_bar(background) || !bar->window.surface) return;
 

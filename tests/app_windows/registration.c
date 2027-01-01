@@ -43,6 +43,8 @@ CGError SLSRequestNotificationsForWindows(int cid,
   return kCGErrorSuccess;
 }
 
+int mission_control_index(uint64_t sid) { return 0; }
+
 char* workspace_copy_app_name_for_pid(pid_t pid) {
   return NULL;
 }

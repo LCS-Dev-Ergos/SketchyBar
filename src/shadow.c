@@ -1,6 +1,8 @@
 #include "shadow.h"
 #include "bar_manager.h"
 
+static double deg_to_rad = 2.* M_PI / 360.;
+
 void shadow_init(struct shadow* shadow) {
   shadow->enabled = false;
   shadow->angle = 30;

@@ -10,6 +10,10 @@ extern int g_space_management_mode;
 
 static bool g_space_reconcile_pending;
 
+static int get_wid_from_cg_event(CGEventRef event) {
+  return CGEventGetIntegerValueField(event, 0x33);
+}
+
 static void event_distributed_notification(void* context) {
   bar_manager_handle_notification(&g_bar_manager, context);
 }

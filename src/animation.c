@@ -1,6 +1,31 @@
 #include "animation.h"
 #include "event.h"
 
+static double function_linear(double x) {
+  return x;
+}
+
+static double function_square(double x) {
+  return x*x;
+}
+
+static double function_tanh(double x) {
+  double a = 0.52;
+  return a * tanh(2. * atanh(1. / (2. * a)) * (x  - 0.5)) + 0.5;
+}
+
+static double function_sin(double x) {
+  return sin(M_PI / 2. * x);
+}
+
+static double function_exp(double x) {
+  return x*exp(x - 1.);
+}
+
+static double function_circ(double x) {
+    return sqrt(1.f - powf(x - 1.f, 2.f));
+}
+
 static CVReturn animation_frame_callback(CVDisplayLinkRef display_link, const CVTimeStamp* now, const CVTimeStamp* output_time, CVOptionFlags flags, CVOptionFlags* flags_out, void* context) {
   uint64_t hostTime = output_time->hostTime;
   dispatch_async(dispatch_get_main_queue(), ^{

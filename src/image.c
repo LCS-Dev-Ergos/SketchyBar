@@ -36,6 +36,21 @@ bool image_set_link(struct image* image, struct image* link) {
   return true;
 }
 
+static CGImageRef space_capture(uint32_t sid) {
+  uint64_t dsid = dsid_from_sid(sid);
+  CGImageRef image = NULL;
+  if (dsid) {
+    CFArrayRef result = SLSHWCaptureSpace(g_connection, dsid, 0);
+    if (!result) return NULL;
+    uint32_t count = CFArrayGetCount(result);
+    if (count > 0) {
+      image = (CGImageRef)CFRetain(CFArrayGetValueAtIndex(result, 0));
+    }
+    CFRelease(result);
+  }
+  return image;
+}
+
 bool image_load(struct image* image, char* path, FILE* rsp) {
   if (!path) return false;
   char* app = string_copy(path);

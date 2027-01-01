@@ -57,6 +57,19 @@ bool g_brightness_events;
 int64_t g_disable_capture = 0;
 pid_t g_pid = 0;
 
+static bool is_root(void) {
+  return getuid() == 0 || geteuid() == 0;
+}
+
+__attribute__((format(printf, 1, 2)))
+static void error(const char *format, ...) {
+    va_list args;
+    va_start(args, format);
+    vfprintf(stderr, format, args);
+    va_end(args);
+    exit(EXIT_FAILURE);
+}
+
 static int client_send_message(int argc, char **argv) {
   if (argc <= 1) {
     return EXIT_SUCCESS;

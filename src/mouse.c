@@ -56,3 +56,39 @@ void mouse_scroll_env_vars(struct env_vars* env_vars, int delta, uint32_t modifi
   env_vars_set(env_vars, string_copy("SCROLL_DELTA"), string_copy(delta_str));
   env_vars_set(env_vars, string_copy("MODIFIER"), string_copy(name));
 }
+
+char* get_type_description(uint32_t type, uint32_t mouse_button_code) {
+  switch (type) {
+    case kCGEventLeftMouseUp:
+      return "left";
+    case kCGEventRightMouseUp:
+      return "right";
+    case kCGEventOtherMouseUp:
+      return mouse_button_code == kCGMouseButtonCenter ? "middle" : "other";
+    default:
+      return "other";
+  }
+}
+
+char* get_modifier_description(uint32_t modifier) {
+    static char description[64];
+    description[0] = '\0';
+
+    if (modifier & kCGEventFlagMaskShift)
+        strcat(description, "shift,");
+    if (modifier & kCGEventFlagMaskControl)
+        strcat(description, "ctrl,");
+    if (modifier & kCGEventFlagMaskAlternate)
+        strcat(description, "alt,");
+    if (modifier & kCGEventFlagMaskCommand)
+        strcat(description, "cmd,");
+    if (modifier & kCGEventFlagMaskSecondaryFn)
+        strcat(description, "fn,");
+
+    int len = strlen(description);
+    if (len > 0 && description[len - 1] == ',') {
+        description[len - 1] = '\0';
+    }
+
+    return description[0] ? description : "none";
+}

@@ -18,6 +18,12 @@
 #define BAR_COMPONENT_SLIDER 't'
 #define BAR_PLUGIN           'p'
 
+struct signal_args {
+  struct env_vars env_vars;
+  void *entity;
+  void *param1;
+};
+
 struct bar_item {
   char type;
   char* name;
