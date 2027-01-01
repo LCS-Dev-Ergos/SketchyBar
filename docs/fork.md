@@ -39,7 +39,7 @@ be placed by hand.
 
 ## Upstream releases
 
-`.github/workflows/sync-upstream.yml` runs every Monday and on demand. When
+`.github/workflows/sync-upstream.yml` runs on the 1st and 15th of each month and on demand. When
 upstream publishes a release that `master` does not contain yet, it
 fast-forwards `master` to upstream, copies the upstream tags and opens a pull
 request from `master` into `dev`. Resolve conflicts with fork changes in that

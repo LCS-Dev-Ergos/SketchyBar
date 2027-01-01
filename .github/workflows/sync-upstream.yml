@@ -11,7 +11,7 @@ name: Sync upstream release
 
 on:
   schedule:
-    - cron: "23 6 * * 1" # Mondays 06:23 UTC
+    - cron: "23 6 1,15 * *" # The 1st and 15th of each month, 06:23 UTC
   workflow_dispatch:
 
 permissions:
